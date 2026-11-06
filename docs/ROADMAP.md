@@ -19,6 +19,24 @@ Effort: **S** (≤ 1 day), **M** (a few days), **L** (more than a week).
 
 ---
 
+## 0. Positioning
+
+MakerLens Assets is free. What it offers is experience and trust:
+no install, no upload, the whole game at once, preview and filter before downloading.
+It is built for the uses in `LEGAL.md` (developers and artists with their own work, modders and translators
+with permission, format research).
+
+What sets it apart (keep investing here): walking-sprite animation, music loop points, duplicate finder,
+size/length filters, ZIP that follows the filter, per-file error reports, speed on large games.
+
+**Family:** MakerLens Assets is one tool of the MakerLens family
+(<https://makerlens.kokoroou.com/>); MakerLens Events reads the same game's event flow.
+
+Which features come next is decided from anonymous usage counts and feedback (what is counted:
+[privacy page](https://makerlens.kokoroou.com/privacy.html#analytics)).
+
+---
+
 ## 1. Do first (high priority)
 
 Large impact, small effort, within the current scope.
@@ -55,7 +73,7 @@ Reasonable, but needs confirmation that real users want it, or widens the scope 
 | 14 | **Wolf RPG archives** | `rpga` can extract them; several encryption variants exist. Only if there is a clear request and trustworthy format documentation | L |
 | 15 | **Detect and clearly report games with custom encryption** (decryption plugins, altered headers) | Say "not supported because ..." instead of failing silently. Do not try to break plugins | S–M |
 | 16 | **PWA / offline** (service worker) | Fits the privacy promise, but needs a CSP update and a change to the deploy "Assemble site" step | M |
-| 17 | **Cross-link with LoreInsight** (event flow ↔ asset viewing) | Only a link / guide, no data shared between the two sites | S |
+| 17 ✅ | **Cross-link with MakerLens Events** (formerly LoreInsight; event flow ↔ asset viewing) | Only a link / guide, no data shared between the two sites. Done: link in the About dialog; Events links back from its setup screen and About | S |
 | 18 | **ZIP compression (deflate)** with `CompressionStream` instead of "store" only | Smaller downloads; CRC must be computed for the compressed data as it is today. Limited gain because PNG/OGG are already compressed | S–M |
 
 ## 4. Do not do
