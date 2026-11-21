@@ -23,6 +23,7 @@ Effort: **S** (≤ 1 day), **M** (a few days), **L** (more than a week).
 
 MakerLens Assets is free. What it offers is experience and trust:
 no install, no upload, the whole game at once, preview and filter before downloading.
+
 It is built for the uses in `LEGAL.md` (developers and artists with their own work, modders and translators
 with permission, format research).
 
@@ -30,10 +31,11 @@ What sets it apart (keep investing here): walking-sprite animation, music loop p
 size/length filters, ZIP that follows the filter, per-file error reports, speed on large games.
 
 **Family:** MakerLens Assets is one tool of the MakerLens family
-(<https://makerlens.kokoroou.com/>); MakerLens Events reads the same game's event flow.
+(<https://makerlens.kokoroou.workers.dev/>); MakerLens Events reads the same game's event flow.
 
 Which features come next is decided from anonymous usage counts and feedback (what is counted:
-[privacy page](https://makerlens.kokoroou.com/privacy.html#analytics)).
+[privacy page](https://makerlens.kokoroou.workers.dev/assets/privacy.html#analytics)); the owner keeps the
+analysis and decision notes outside this repository.
 
 ---
 
