@@ -69,6 +69,7 @@ var Preboot = (function () {
     var show = function (panel) {
       byId('alt-menu').hidden = panel !== 'menu';
       byId('alt-link-panel').hidden = panel !== 'link';
+      byId('alt-key-panel').hidden = true;   // app.js askKey() shows it
       byId('alt-title').textContent = panel === 'link' ? 'Open a game link' : 'View another way';
       linkError.textContent = '';
       if (panel === 'link') linkInput.focus();

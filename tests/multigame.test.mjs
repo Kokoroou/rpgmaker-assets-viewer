@@ -13,7 +13,7 @@ const from = ui.indexOf('// Encryption key for a file.'), to = ui.indexOf('funct
 vm.runInContext(ui.slice(from, to), ctx);
 vm.runInContext(readFileSync(new URL('../js/scan.js', import.meta.url), 'utf8').split('// ─── Background loading UI')[0],
   Object.assign(ctx, { Fg: { active: false }, S: ctx.S }), { filename: 'scan.js' });
-const js = vm.runInContext('({ S, keyFor, decryptWithKey, gameFolderOf, FolderScan, PICTURES_DIR, decryptMVMZ, RPG_HEADER })', ctx);
+const js = vm.runInContext('({ S, keyFor, decryptWithKey, FolderScan, PICTURES_DIR, decryptMVMZ, RPG_HEADER })', ctx);
 
 const hex = b => Buffer.from(b).toString('hex');
 // Keys are built at runtime (a hex literal trips secret scanners).
@@ -43,13 +43,22 @@ test('decryptWithKey uses the key of the file\'s own game', () => {
   }
 });
 
-test('a derived key is remembered for that game only', () => {
+test('without a key nothing is computed: the file fails and Enter key is offered', () => {
   js.S.key = '';
   js.S.keys = new Map();
-  js.decryptWithKey(encrypt(keyA, png), 'R/A/www/img/pictures/p.rpgmvp');
-  assert.equal(js.S.keys.get('R/A'), keyA);
+  js.S.noKey = false;
+  assert.throws(() => js.decryptWithKey(encrypt(keyA, png), 'R/A/www/img/pictures/p.rpgmvp'), /No key/);
+  assert.equal(js.S.noKey, true);
+  assert.equal(js.S.keys.size, 0);
   assert.equal(js.S.key, '');
-  assert.equal(js.gameFolderOf('loose.rpgmvp'), null);
+});
+
+test('a key the user entered is the fallback, also for a game whose System.json has none', () => {
+  js.S.key = keyB;
+  js.S.keys = new Map([['R/A/www', keyA], ['R/C/www', '']]);
+  assert.equal(js.keyFor('R/A/www/img/x.rpgmvp'), keyA);
+  assert.equal(js.keyFor('R/C/www/img/x.rpgmvp'), keyB);
+  assert.equal(js.keyFor('loose.rpgmvp'), keyB);
 });
 
 test('PICTURES_DIR matches img/pictures at any depth only', () => {

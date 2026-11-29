@@ -29,6 +29,7 @@ const EL = {
   handoffNote:      $('handoff-note'),
   handoffGo:        $('handoff-go'),
   dlFolderBtn:      $('dl-folder-btn'),
+  keyBtn:           $('key-btn'),
   dupeBtn:          $('dupe-btn'),
   lightbox:         $('lightbox'),
   lbImg:            $('lb-img'),
@@ -158,31 +159,25 @@ async function entryBytes(entry) {
 
 // Encryption key for a file. A folder may hold several games, each with its own
 // key (S.keys: game folder path → key, from its data/System.json); the deepest
-// game folder containing the path wins, S.key is the fallback.
+// game folder containing the path wins; S.key (one game, loose files, or a key the
+// user entered) is the fallback, also for a game whose System.json has no key.
 function keyFor(path) {
   let best = -1, key = S.key;
   for (const [prefix, k] of S.keys) {
-    if (prefix.length > best && path.startsWith(prefix + '/')) { best = prefix.length; key = k; }
+    if (prefix.length > best && path.startsWith(prefix + '/')) { best = prefix.length; key = k || S.key; }
   }
   return key;
 }
 
-// Game folder a derived key belongs to: everything before [www/]img|audio.
-function gameFolderOf(path) {
-  const m = /^(.*?)\/(?:www\/)?(?:img|audio)\//i.exec(path);
-  return m ? m[1] : null;
-}
-
-// Decrypt an MV/MZ buffer with the key of `path`'s game. If no key is known
-// (System.json missing), derive it from this file when it is an encrypted
-// image; the key stays in memory only.
+// Decrypt an MV/MZ buffer with the key of `path`'s game. The key comes from the
+// game's data/System.json or from the user (Enter key); it is never computed from
+// the files. Without one the file fails and the toolbar offers Enter key.
+const NO_KEY_MSG = 'No key: this game has no data/System.json here. Open the game\'s main folder, or use Enter key.';
 function decryptWithKey(buffer, path) {
-  let key = path == null ? S.key : keyFor(path);
+  const key = path == null ? S.key : keyFor(path);
   if (!key) {
-    key = deriveKeyFromPNG(buffer);
-    if (!key) throw new Error('No encryption key set');
-    const game = path == null ? null : gameFolderOf(path);
-    if (game != null) S.keys.set(game, key); else S.key = key;
+    if (!S.noKey) { S.noKey = true; if (typeof syncKeyBtn === 'function') syncKeyBtn(); }
+    throw new Error(NO_KEY_MSG);
   }
   return decryptMVMZ(buffer, key);
 }
@@ -194,9 +189,16 @@ function clearBlobCache() {
 }
 
 // ─── Key ──────────────────────────────────────────────
+// Enter key in the toolbar: shown once an encrypted file failed for want of a key.
+function syncKeyBtn() {
+  if (EL.keyBtn) EL.keyBtn.hidden = !S.noKey;
+}
+
 // A game's key turned up after its files were listed: redraw with it.
 function applyKey(key) {
   if (key) S.key = key;
+  S.noKey = false;
+  syncKeyBtn();
   clearBlobCache();
   Dupes.reset();   // encrypted files hash differently once decrypted with the right key
   Filter.reset();

@@ -47,6 +47,8 @@ function commitLibrary(files, folders, key, scan = null, keys = null) {
   S.folderHandle = null;        // only a folder opened with a directory handle keeps one
   syncSwitch();
   S.keys = scan ? scan.keys : keys || new Map();
+  S.noKey = false;
+  syncKeyBtn();
   S.userNav = false;
   S.files   = files;
   S.folders = folders;
@@ -353,23 +355,20 @@ function openFolderLazy(name, sources, way = 'open-picker') {
   }, way);
 }
 
-// Loose media files dropped without a folder (roadmap item 2). No System.json:
-// the key comes from the first encrypted image's PNG header (deriveKeyFromPNG);
-// audio then reuses it. Files that fail later show the usual per-file error.
-function openLooseFiles(files) {
+// Loose media files dropped without a folder (roadmap item 2). Encrypted MV/MZ
+// files need the game's key: from a System.json picked with them, or typed by the
+// user (openPickedFiles → askKey). Files that fail later show the usual per-file error.
+function openLooseFiles(files, key = '') {
   return runLoad(async () => {
     Loader.open({ kind: 'files', name: `${files.length} file${files.length === 1 ? '' : 's'}`, steps: ['index'] });
     Loader.step('index', 'active', `0 / ${fmtNum(files.length)}`);
     const map = new Map(), list = [];
-    let key = '';
     for (const f of files) {
       let path = f.name;
       for (let n = 2; map.has(path); n++) path = `${n}_${f.name}`;
       const isAudio = AUDIO_EXT.test(f.name);
       map.set(path, { name: f.name, path, isAudio, isImage: !isAudio, _file: f });
       list.push(path);
-      if (!key && ENC_IMAGE_EXT.test(f.name))
-        key = deriveKeyFromPNG(await f.slice(0, 32).arrayBuffer()) || '';
       Loader.check();
     }
     Loader.progress(1, 1);
@@ -590,6 +589,10 @@ EL.rgssadInput.addEventListener('change', async () => {
 // The dialog itself lives in js/preboot.js (it works before this file has run); the three
 // ways end here: archive, single files (below) and a game link (Preboot.attach at the end).
 
+const isEncrypted = name => ENC_IMAGE_EXT.test(name) || ENC_AUDIO_EXT.test(name);
+
+// Picked or dropped files (no folder). A System.json among them gives the key;
+// encrypted files without one ask the user for it.
 async function openPickedFiles(picked) {
   if (!picked.length) return;
   const media = picked.filter(f => MEDIA_EXT.test(f.name));
@@ -597,8 +600,73 @@ async function openPickedFiles(picked) {
     setStatus(EL.setupStatus, 'err', '✕ None of these files is an image or audio file the viewer knows (.png_, .ogg_, .rpgmvp, .png, .ogg…).');
     return;
   }
-  await openLooseFiles(media);
+  const sys = picked.find(f => /^System\.json$/i.test(f.name));
+  let key = '';
+  if (sys) { try { key = parseKeyInput(JSON.parse(await sys.text()).encryptionKey) || ''; } catch {} }
+  const enc = media.find(f => isEncrypted(f.name));
+  if (enc && !key) {
+    askKey(k => keyError(enc, k), k => openLooseFiles(media, k));
+    return;
+  }
+  await openLooseFiles(media, key);
 }
+
+// ─── Key from the user ────────────────────────────────
+// MV/MZ files are decrypted only with the game's own key: its data/System.json, or
+// the key the user types here (the panel of the View another way dialog). MakerLens
+// never computes a key from the files (LEGAL.md). The key stays in memory only.
+const KEY_UI = {
+  dlg: $('alt-dialog'), panel: $('alt-key-panel'), input: $('alt-key-input'),
+  error: $('alt-key-error'), open: $('alt-key-open'), cancel: $('alt-key-cancel'),
+};
+let _askKey = null;   // { check: key → Promise<error text | ''>, done: key → void }
+
+function askKey(check, done) {
+  _askKey = { check, done };
+  $('alt-menu').hidden = true;
+  $('alt-link-panel').hidden = true;
+  $('alt-title').textContent = 'Enter the game\'s key';
+  KEY_UI.panel.hidden = false;
+  KEY_UI.error.textContent = '';
+  KEY_UI.input.value = '';
+  if (!KEY_UI.dlg.open) KEY_UI.dlg.showModal();
+  KEY_UI.input.focus();
+}
+
+// '' when `key` opens this encrypted file (its head decrypts to an image or audio
+// signature), else the reason. Only checks the key it is given.
+async function keyError(file, key) {
+  try {
+    const ok = keyOpens(await file.slice(0, 32).arrayBuffer(), key, AUDIO_EXT.test(file.name));
+    return ok === false ? 'This key does not open these files. Check that it comes from the same game.' : '';
+  } catch { return ''; }
+}
+
+async function submitKey() {
+  if (!_askKey) return;
+  const key = parseKeyInput(KEY_UI.input.value);
+  if (!key) { KEY_UI.error.textContent = 'A key has 32 letters and digits (0–9 and a–f).'; return; }
+  const ask = _askKey;
+  KEY_UI.open.disabled = true;
+  const err = await ask.check(key);
+  KEY_UI.open.disabled = false;
+  if (_askKey !== ask) return;   // closed meanwhile
+  if (err) { KEY_UI.error.textContent = err; return; }
+  _askKey = null;
+  KEY_UI.dlg.close();
+  ask.done(key);
+}
+
+KEY_UI.open.addEventListener('click', submitKey);
+KEY_UI.input.addEventListener('keydown', e => { if (e.key === 'Enter') submitKey(); });
+KEY_UI.cancel.addEventListener('click', () => KEY_UI.dlg.close());
+KEY_UI.dlg.addEventListener('close', () => { _askKey = null; KEY_UI.panel.hidden = true; KEY_UI.input.value = ''; });   // the key lives in S only
+
+// The open folder has encrypted files but no key for them (no data/System.json).
+EL.keyBtn.addEventListener('click', () => {
+  const entry = [...S.files.values()].find(e => isEncrypted(e.name) && !keyFor(e.path) && (e._file || e._resolve));
+  askKey(async k => entry ? keyError(await entryFile(entry), k) : '', k => applyKey(k));
+});
 EL.filesInput.addEventListener('change', () => {
   const picked = Array.from(EL.filesInput.files);
   EL.filesInput.value = '';
@@ -739,8 +807,8 @@ async function handleDropPairs(pairs) {
 
   // Loose media files (no folder)
   if (!pairs.some(p => p.entry?.isDirectory)) {
-    const loose = pairs.map(p => p.file).filter(f => f && MEDIA_EXT.test(f.name));
-    if (loose.length) await openLooseFiles(loose);
+    const loose = pairs.map(p => p.file).filter(Boolean);   // media, and maybe the game's System.json
+    if (loose.some(f => MEDIA_EXT.test(f.name))) await openPickedFiles(loose);
     return;
   }
 
