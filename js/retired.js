@@ -27,12 +27,13 @@
   }
 
   function theme() {
-    var btn = document.querySelector('[data-theme-toggle]');
+    var btn = document.querySelector('[data-lens-theme]');
     if (!btn) return;
     function cur() { return root.getAttribute('data-theme') || sys(); }
     function sync() {
-      var dark = cur() === 'dark';
-      btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      var next = cur() === 'dark' ? 'light' : 'dark';
+      btn.setAttribute('aria-label', 'Switch to ' + next + ' theme');
+      btn.setAttribute('title', 'Switch to ' + next + ' theme');
       var bg = getComputedStyle(root).getPropertyValue('--bg').trim();
       var metas = document.querySelectorAll('meta[name="theme-color"]');
       for (var i = 0; i < metas.length; i++) if (bg) metas[i].setAttribute('content', bg);
