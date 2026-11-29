@@ -126,18 +126,28 @@ const ROOT_LABEL = 'Top folder';
 
 // Anonymous usage count by fixed name (js/analytics.js; no-op until it has loaded, off the
 // public site and with Do Not Track / GPC). Never pass anything built from a file or game.
-const track = name => (typeof countEvent === 'function' ? countEvent(name) : Promise.resolve());
+const track = name => (name && typeof countEvent === 'function' ? countEvent(name) : Promise.resolve());
 // Engine label ('RPG Maker VX Ace', 'RPG Maker 2000/2003'…) → its step code in an open name (OPEN.step, js/analytics.js).
 function engineCode(label) {
   const l = label || '';
   return /MV\/MZ/.test(l) ? 'mvmz' : /2000\/2003/.test(l) ? '2k' : /\b2003\b/.test(l) ? '2003' : /\b2000\b/.test(l) ? '2000' : /VX Ace/i.test(l) ? 'vxace' : /\bVX\b/.test(l) ? 'vx'
        : /\bXP\b/.test(l) ? 'xp' : /\bMZ\b/.test(l) ? 'mz' : /\bMV\b/.test(l) ? 'mv' : 'other';
 }
-// The one name an open sends at its end (openEvent(), js/analytics.js): the way, the engine known
-// so far (none yet: 'open'; an open that worked with no label: 'other'), the status, the error kind.
+// Counted names are built from the code table of js/analytics.js (eventName()), never by hand.
+// gameEngine: the label of the game on screen (set when an open ends with ok), for trackUse().
+let gameEngine = '';
+// The one name an open sends at its end: the way, the engine known so far (none yet: 'open'; an
+// open that worked with no label: 'other'), the status, the error kind.
 function trackOpen(way, engine, status, error) {
   const step = engine ? engineCode(engine) : status === 'ok' ? 'other' : 'open';
-  return typeof openEvent === 'function' ? track(openEvent(way, step, status, error)) : Promise.resolve();
+  if (status === 'ok') gameEngine = engine || 'other';
+  return typeof eventName === 'function' ? track(eventName(way, step, status, error)) : Promise.resolve();
+}
+// A feature used, the feedback card, a page error: with the engine of the game on screen
+// ('open' = no game yet). Each time it happens.
+function trackUse(use, status = 'use', error) {
+  const step = gameEngine ? engineCode(gameEngine) : 'open';
+  return typeof eventName === 'function' ? track(eventName(use, step, status, error)) : Promise.resolve();
 }
 
 // MV or MZ, told apart from what the loader already reads (never the files' content): MZ's

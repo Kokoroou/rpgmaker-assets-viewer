@@ -293,7 +293,10 @@ const Filter = {
 
   set(f) {
     this.f = { ...NO_FILTER, ...f };
-    if (this.active) track('filter-used');   // that a filter was set, never its values
+    // Counted each time a different filter is applied (compared here only: its values are never sent).
+    const key = this.active ? JSON.stringify(this.f) : '';
+    if (key && key !== this._counted) trackUse('filter_set');
+    this._counted = key;
     if (needsMeta(this.f)) this.start();
     syncFilterButton();
     if (S.currentFolder) showFolder(S.currentFolder);

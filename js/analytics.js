@@ -10,51 +10,73 @@
 // Do not add any of those here — see "Legal constraints" in CLAUDE.md.
 //
 // Events: countEvent(name) (sent as 'as-' + name: the page code comes first) counts one of the
-// fixed names in EVENTS. Opening a game sends ONE name at its end, built by openEvent() from the
-// code table OPEN below: <way>-<step>-<status>[-<error>], e.g. dir_pick-mz-ok, dir_drop-open-fail-nomedia
-// (as-dir_pick-mz-ok on the counter). Totals are added up from these names (opened = names ending
-// in -ok, tries = ok + fail + cancel), so no separate open/engine/outcome name is sent. The other
-// names are features, the feedback card, the switch to MakerLens Events and js-error. Only the
-// name is sent (no rating, no comment, nothing about files or games). An open name is counted every
-// time, up to MAX_EACH per page load, so -ok names count games opened; every other name at most ONCE
-// per page load ("page loads where this happened"), never how much one person did. It returns a
-// Promise that resolves once the request has been answered (or after 400 ms), so a page that
-// navigates right after can wait. A script error of this page counts as js-error (the name only,
-// never the message: it can hold a file name).
+// fixed names in EVENTS, all built from the code table below (eventName()): how a game was opened
+// and how that ended, which features were used, the feedback card and script errors of the page.
+// Only the name is sent (no rating, no comment, nothing about files or games). Every name is
+// counted each time it happens, up to MAX_EACH per name and page load. It returns a Promise that
+// resolves once the request has been answered (or after 400 ms), so a page that navigates right
+// after can wait. Call it through trackOpen() / trackUse() (constants.js), never with a name of
+// your own.
 //
 // The Content-Security-Policy in index.html only allows this host (and the
 // feedback endpoint, called only when the user presses Send).
 var countEvent = function () { return Promise.resolve(); };
 
-// ─── Code table of an open (the one source of every open name) ───
-// Same table in MakerLens Assets and MakerLens Events (copy it over after editing).
-// Codes hold only a-z, 0-9 and _ (never -), no code contains ok/fail/cancel, and no code is used at two positions, so a filter like "-mz-" or "-fail-" never
-// mixes them up (always filter with the dashes: "-mv-" is not "-mvmz-"). A code says what the
-// person did, never the API behind it, so a failure can be reproduced from the name alone.
-var OPEN = {
-  // <kind>_<method>. kind: dir (a folder), archive (.rgssad/.rgss2a/.rgss3a), files (single files),
-  // link (a game link), handoff (from the other MakerLens tool). method: pick (a button, then the
-  // browser's dialog), drop (dragged onto the page), enter (a full address), auto (opened by the tool).
+// This tool's features, counted each time one is used (<feature>-<engine>-use): the image or the
+// audio viewer opened, a sprite animation started, a filter applied, the duplicate filter turned
+// on, a search run (typing stopped on a new query).
+var FEATURES = ['image_view', 'audio_play', 'sprite_play', 'filter_set', 'dupes_on', 'search_run'];
+
+// ─── Code table (the one source of every counted name) ───
+// Same block in MakerLens Assets and MakerLens Events (copy it over after editing); each tool
+// lists its own features in FEATURES just above. Every name is
+//   <use>-<step>-<status>[-<error>]           (sent with the page code first: as-…, ev-…)
+// e.g. dir_pick-mz-ok, dir_drop-open-fail-nomedia, image_view-mz-use, feedback_card-mv-shown,
+// page-open-fail-script. One name per action, at its end, every time it happens (capped per page
+// load in countEvent); never a second name whose count can be added up from these.
+// Codes hold only a-z, 0-9 and _ (never -), no code contains ok/fail/cancel unless it is that status,
+// and no code is used at two positions, so a filter like "-mz-" or "-fail-" never mixes them up
+// (always filter with the dashes: "-mv-" is not "-mvmz-"). A code says what the person did,
+// never the API behind it, so a failure can be reproduced from the name alone.
+var CODES = {
+  // Opening a game, <kind>_<method>. kind: dir (a folder), archive (.rgssad/.rgss2a/.rgss3a),
+  // files (single files), link (a game link), handoff (from the other MakerLens tool, folder or
+  // link). method: pick (a button, then the browser's dialog), drop (dragged onto the page),
+  // enter (a full address), auto (opened by the tool).
   way: ['dir_pick', 'dir_drop', 'archive_pick', 'archive_drop', 'files_pick', 'files_drop', 'link_enter', 'handoff_auto'],
-  // Where it stopped: open = while reading the files, before the engine was known; else the engine
-  // (engineCode() in constants.js): mvmz = MV or MZ not told apart, 2k = 2000 or 2003 not told apart.
+  // The engine: of the game being opened (open = stopped before it was known), or of the game on
+  // screen for the other names (open = no game yet). engineCode() in constants.js; mvmz = MV or MZ
+  // not told apart, 2k = 2000 or 2003 not told apart.
   step: ['open', 'mv', 'mz', 'mvmz', 'xp', 'vx', 'vxace', '2000', '2003', '2k', 'other'],
-  status: ['ok', 'fail', 'cancel'],
   // Only with fail: Report.KINDS (js/report.js), from the browser's error name, never the message.
   error: ['nomedia', 'permission', 'read', 'memory', 'network', 'format', 'unknown']
 };
-// The name of an open, or '' if a code is not in the table (countEvent then sends nothing).
-function openEvent(way, step, status, error) {
-  var ok = OPEN.way.indexOf(way) >= 0 && OPEN.step.indexOf(step) >= 0 && OPEN.status.indexOf(status) >= 0
-    && (status === 'fail' ? OPEN.error.indexOf(error) >= 0 : !error);
-  return ok ? [way, step, status].concat(status === 'fail' ? [error] : []).join('-') : '';
+// use code → its statuses and, for fail, its error codes.
+var USES = (function () {
+  var u = {};
+  CODES.way.forEach(function (w) { u[w] = { status: ['ok', 'fail', 'cancel'], error: CODES.error }; });
+  FEATURES.forEach(function (f) { u[f] = { status: ['use'] }; });
+  // The feedback card (js/feedback.js): shown, skipped (closed with Not now) or a star sent.
+  u.feedback_card = { status: ['shown', 'skipped', 'sent'] };
+  // A script error of this page (js-error before): the name only, never the message.
+  u.page = { status: ['fail'], error: ['script'] };
+  return u;
+}());
+// The name, or '' if a code is not in the table (countEvent then sends nothing).
+function eventName(use, step, status, error) {
+  var r = Object.prototype.hasOwnProperty.call(USES, use) ? USES[use] : null;
+  var ok = !!r && CODES.step.indexOf(step) >= 0 && r.status.indexOf(status) >= 0
+    && (status === 'fail' ? r.error.indexOf(error) >= 0 : !error);
+  return ok ? [use, step, status].concat(status === 'fail' ? [error] : []).join('-') : '';
 }
-var OPEN_EVENTS = (function () {
+var EVENTS = (function () {
   var out = [];
-  OPEN.way.forEach(function (w) {
-    OPEN.step.forEach(function (st) {
-      out.push(openEvent(w, st, 'ok'), openEvent(w, st, 'cancel'));
-      OPEN.error.forEach(function (er) { out.push(openEvent(w, st, 'fail', er)); });
+  Object.keys(USES).forEach(function (use) {
+    CODES.step.forEach(function (st) {
+      USES[use].status.forEach(function (stt) {
+        if (stt === 'fail') USES[use].error.forEach(function (er) { out.push(eventName(use, st, stt, er)); });
+        else out.push(eventName(use, st, stt));
+      });
     });
   });
   return out;
@@ -62,18 +84,9 @@ var OPEN_EVENTS = (function () {
 (function () {
   var GC_ENDPOINT = 'https://makerlens.goatcounter.com/count';
   // Every name goes out with the page code in front, so the counter tells the tools apart:
-  // 'as-' = MakerLens Assets, 'ev-' = MakerLens Events (e.g. as-dir_pick-mz-ok, ev-dir_pick-mz-ok).
+  // 'as-' = MakerLens Assets, 'ev-' = MakerLens Events (e.g. as-dir_pick-mz-ok, ev-graph_view-mv-use).
   var PAGE = 'as-';
-  var EVENTS = OPEN_EVENTS.concat([
-    // The folder picker is missing in this browser (Firefox, Safari, Android): the fallback runs.
-    'picker-unsupported',
-    // Features used.
-    'lightbox-image', 'lightbox-audio', 'sprite-anim', 'filter-used', 'dupes-on', 'search-used',
-    'feedback-shown', 'feedback-skipped', 'feedback-sent', 'switch-to-events',
-    // A script error in this page (not in a browser extension): that one happened, nothing more.
-    'js-error'
-  ]);
-  // Open names are counted each time, up to MAX_EACH per name and page load; the rest once.
+  // Every name is counted each time, up to MAX_EACH per name and page load (a loop can never flood it).
   var MAX_EACH = 30;
   var sent = {};
   // Query params GoatCounter reads as traffic source / campaign.
@@ -97,7 +110,7 @@ var OPEN_EVENTS = (function () {
   new Image().src = GC_ENDPOINT + '?' + params.toString();
 
   countEvent = function (name) {
-    if (EVENTS.indexOf(name) < 0 || (sent[name] || 0) >= (OPEN_EVENTS.indexOf(name) >= 0 ? MAX_EACH : 1)) return Promise.resolve();
+    if (EVENTS.indexOf(name) < 0 || (sent[name] || 0) >= MAX_EACH) return Promise.resolve();
     sent[name] = (sent[name] || 0) + 1;
     return new Promise(function (resolve) {
       var img = new Image();
@@ -112,7 +125,8 @@ var OPEN_EVENTS = (function () {
   // Script errors of this page only (an extension's errors come from another file or origin).
   if (typeof addEventListener === 'function') {
     var mine = function (file) { return !file || String(file).indexOf(location.origin) === 0; };
-    addEventListener('error', function (e) { if (e && !(e.target && e.target.tagName) && mine(e.filename)) countEvent('js-error'); });
-    addEventListener('unhandledrejection', function () { countEvent('js-error'); });
+    var pageError = function () { if (typeof trackUse === 'function') trackUse('page', 'fail', 'script'); };
+    addEventListener('error', function (e) { if (e && !(e.target && e.target.tagName) && mine(e.filename)) pageError(); });
+    addEventListener('unhandledrejection', pageError);
   }
 }());

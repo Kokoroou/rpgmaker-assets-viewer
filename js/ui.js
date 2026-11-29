@@ -546,7 +546,7 @@ async function openLightbox(idx) {
   }
   EL.lightbox.classList.add('open');
   const entry = S.files.get(S.currentMedia[idx]);
-  if (entry) track(entry.isAudio ? 'lightbox-audio' : 'lightbox-image');
+  if (entry) trackUse(entry.isAudio ? 'audio_play' : 'image_view');   // each time the viewer opens
   await loadLbEntry(idx);
 }
 
@@ -739,7 +739,7 @@ function _spriteDraw(t) {
 EL.lbSpriteOn.addEventListener('change', () => {
   cancelAnimationFrame(_spriteRaf); _spriteRaf = 0;
   if (EL.lbSpriteOn.checked && _spriteLayout) {
-    track('sprite-anim');
+    trackUse('sprite_play');
     EL.lbImg.style.display = 'none';
     EL.lbSpriteCv.style.display = 'block';
     _spriteT0 = performance.now();

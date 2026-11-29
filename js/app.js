@@ -408,7 +408,7 @@ function openArchive(file, way = 'archive_pick') {
 // the requests to the game's own site.
 const REMOTE_STEPS = ['connect', 'detect', 'index'];
 
-function openRemote(link) {
+function openRemote(link, way = 'link_enter') {
   return runLoad(async () => {
     const api = Remote.client(link);
     Loader.open({ kind: 'remote', name: api.host, steps: REMOTE_STEPS });
@@ -451,7 +451,7 @@ function openRemote(link) {
     commitLibrary(files, folders, key);
     S.remoteLink = link;
     syncSwitch();
-  }, 'link_enter');
+  }, way);
 }
 
 // ─── Switch to MakerLens Events ───────────────────────
@@ -464,15 +464,15 @@ function syncSwitch() {
   EL.switchGo.removeAttribute('aria-busy');
 }
 
-// Counted by name only in GoatCounter ('switch-to-events', js/analytics.js); the request gets
-// a moment to leave before the page navigates.
-const countSwitch = () => track('switch-to-events');
+// Not counted here: MakerLens Events counts the game it opens as handoff_auto (a link carries the
+// SWITCH_FLAG through sessionStorage for that, see openFromAddress()).
+const SWITCH_FLAG = 'ml-switch';
 
 EL.switchGo.addEventListener('click', async () => {
   if (S.remoteLink) {
     const to = Remote.switchURL(S.remoteLink, 'events');
     EL.switchGo.setAttribute('aria-busy', 'true');
-    await countSwitch();
+    try { sessionStorage.setItem(SWITCH_FLAG, '1'); } catch (_) {}
     location.href = to;
     return;
   }
@@ -481,7 +481,6 @@ EL.switchGo.addEventListener('click', async () => {
   EL.switchGo.setAttribute('aria-busy', 'true');
   try {
     await Handoff.send(S.folderHandle);
-    await countSwitch();
     location.href = to;
   } catch (e) {
     S.folderHandle = null;      // this browser cannot hand the folder over: stop offering it
@@ -516,7 +515,10 @@ async function openHandoff() {
   const link = Remote.fromLocation(location.hash);
   if (!link) return;
   history.replaceState(null, '', location.pathname + location.search);
-  openRemote(link);
+  // Arriving through the other tool's switch: counted as handoff_auto, not as a link typed in.
+  let fromSwitch = false;
+  try { fromSwitch = sessionStorage.getItem(SWITCH_FLAG) === '1'; sessionStorage.removeItem(SWITCH_FLAG); } catch (_) {}
+  openRemote(link, fromSwitch ? 'handoff_auto' : 'link_enter');
 })();
 
 // ─── Grid activation ──────────────────────────────────
@@ -576,12 +578,13 @@ _syncThemeLabel();
 // files — misleading, since nothing is ever sent. Other browsers fall back.
 async function pickFolder() {
   if (_loading) return;
-  if (!window.showDirectoryPicker) { track('picker-unsupported'); return EL.folderInput.click(); }
+  if (!window.showDirectoryPicker) return EL.folderInput.click();   // its browser shows in the Browsers of dir_pick-*
   let dir;
   try {
     dir = await window.showDirectoryPicker({ id: 'game-folder', mode: 'read' });
   } catch (e) {
     if (e.name !== 'AbortError') EL.folderInput.click();
+    else trackOpen('dir_pick', null, 'cancel');   // the dialog was closed
     return;
   }
   await openFolderLazy(dir.name, [{ fs: FS_HANDLE, root: dir }]);
@@ -589,6 +592,7 @@ async function pickFolder() {
 
 EL.openBtn.addEventListener('click', pickFolder);
 $('open-game-btn').addEventListener('click', pickFolder);
+EL.folderInput.addEventListener('cancel', () => trackOpen('dir_pick', null, 'cancel'));
 EL.folderInput.addEventListener('change', async () => {
   const files = Array.from(EL.folderInput.files);
   EL.folderInput.value = '';
@@ -699,12 +703,20 @@ EL.lightbox.addEventListener('click', e => { if (e.target === EL.lightbox && _lb
 EL.lbDownload.addEventListener('click', () => downloadEntry(EL.lbDownload.dataset.path));
 
 // ─── Events: Search & size slider ─────────────────────
-let searchTimer;
+let searchTimer, searchCountTimer, searchCounted = '';
+// A search is counted once typing stops on a new query (compared here only, never sent).
+function countSearch() {
+  clearTimeout(searchCountTimer);
+  if (!S.query) { searchCounted = ''; return; }
+  searchCountTimer = setTimeout(() => {
+    if (S.query && S.query !== searchCounted) { searchCounted = S.query; trackUse('search_run'); }
+  }, 1500);
+}
 EL.searchBox.addEventListener('input', () => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
     S.query = EL.searchBox.value.trim();
-    if (S.query) track('search-used');      // that the box was used, never what was typed
+    countSearch();
     if (S.currentFolder) showFolder(S.currentFolder);
   }, 240);
 });
@@ -754,7 +766,7 @@ $('dl-folder-btn').addEventListener('click', downloadFolder);
 
 // ─── Events: Unique only (js/dupes.js) ────────────────
 // The toolbar button (legacy copy) and the switch in the sidebar's Duplicates row (ui.js).
-function toggleUnique() { if (!Dupes.on) track('dupes-on'); Dupes.setOn(!Dupes.on); }
+function toggleUnique() { if (!Dupes.on) trackUse('dupes_on'); Dupes.setOn(!Dupes.on); }
 EL.dupeBtn.addEventListener('click', toggleUnique);
 
 // ─── Events: Sidebar toggle ───────────────────────────
