@@ -205,6 +205,15 @@ function detectFolderEngine(files) {
   return rm2k ? RM2K_ENGINE : mz ? 'RPG Maker MZ' : mv ? 'RPG Maker MV' : null;
 }
 
+// 2000 or 2003 (rm2kEdition, js/xyz.js): the shallowest RPG_RT.ldb's chunk ids, and the folder names.
+async function rm2kFromFiles(files) {
+  const rel = f => f.webkitRelativePath || f.name;
+  const ldb = files.filter(f => /^RPG_RT\.ldb$/i.test(f.name)).sort((a, b) => rel(a).split('/').length - rel(b).split('/').length)[0];
+  let bytes = null;
+  try { if (ldb) bytes = await ldb.arrayBuffer(); } catch {}
+  return rm2kEdition(bytes, files.map(rel));
+}
+
 async function loadGameFolder(allFiles) {
   Loader.step('scan', 'done', `${fmtNum(allFiles.length)} files`);
   Loader.step('detect', 'active');
@@ -234,7 +243,8 @@ async function loadGameFolder(allFiles) {
   const key = keys.size === 1 ? [...keys.values()][0] : '';
   const sysJson = sysFiles.length > 0;
 
-  const engine = detectFolderEngine(allFiles) || (sysJson ? mvmzEngine(system, allFiles.map(f => f.name)) : null);
+  let engine = detectFolderEngine(allFiles) || (sysJson ? mvmzEngine(system, allFiles.map(f => f.name)) : null);
+  if (engine === RM2K_ENGINE) engine = await rm2kFromFiles(allFiles);
   const games = [...keys.values()].filter(Boolean).length;
   Loader.step('detect', 'done',
     engine || sysJson ? `${engine || 'RPG Maker MV/MZ'} · ${games > 1 ? `${games} games, ${games} keys` : key ? 'encrypted' : 'not encrypted'}`

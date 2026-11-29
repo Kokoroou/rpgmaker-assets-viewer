@@ -130,7 +130,7 @@ const track = name => (typeof countEvent === 'function' ? countEvent(name) : Pro
 // Engine label ('RPG Maker VX Ace', 'RPG Maker 2000/2003'…) → the event name of its family.
 function engineEvent(label) {
   const l = label || '';
-  return /MV\/MZ/.test(l) ? 'engine-mvmz' : /2000|2003/.test(l) ? 'engine-2k' : /VX Ace/i.test(l) ? 'engine-vxace' : /\bVX\b/.test(l) ? 'engine-vx'
+  return /MV\/MZ/.test(l) ? 'engine-mvmz' : /2000\/2003/.test(l) ? 'engine-2k' : /\b2003\b/.test(l) ? 'engine-2003' : /\b2000\b/.test(l) ? 'engine-2000' : /VX Ace/i.test(l) ? 'engine-vxace' : /\bVX\b/.test(l) ? 'engine-vx'
        : /\bXP\b/.test(l) ? 'engine-xp' : /\bMZ\b/.test(l) ? 'engine-mz' : /\bMV\b/.test(l) ? 'engine-mv' : 'engine-other';
 }
 

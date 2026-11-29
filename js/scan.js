@@ -256,7 +256,13 @@ async function detectLazy(fs, root, rootItems) {
   let sys = await has(base, 'data', 'System.json');
   if (!sys && www) { base = www; sys = await has(base, 'data', 'System.json'); }
   let engine = null;
-  if (NEW_FEATURES && rootItems.some(it => !fs.isDir(it) && /^RPG_RT\.(ldb|lmt)$/i.test(fs.name(it)))) engine = RM2K_ENGINE;
+  if (NEW_FEATURES && rootItems.some(it => !fs.isDir(it) && /^RPG_RT\.(ldb|lmt)$/i.test(fs.name(it)))) {
+    // 2000 or 2003 (rm2kEdition, js/xyz.js): RPG_RT.ldb's chunk ids, and the root's folder names.
+    const ldb = rootItems.find(it => !fs.isDir(it) && /^RPG_RT\.ldb$/i.test(fs.name(it)));
+    let bytes = null;
+    try { if (ldb) bytes = await (await fs.file(ldb)).arrayBuffer(); } catch {}
+    engine = rm2kEdition(bytes, rootItems.map(it => fs.name(it)));
+  }
   else if (await has(base, 'js', 'rmmz_core.js')) engine = 'RPG Maker MZ';
   else if (await has(base, 'js', 'rpg_core.js')) engine = 'RPG Maker MV';
   let key = '', system = null;

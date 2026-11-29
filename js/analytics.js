@@ -37,8 +37,8 @@ var countEvent = function () { return Promise.resolve(); };
     'open-fail-network', 'open-fail-format', 'open-fail-other',
     // The folder picker is missing in this browser (Firefox, Safari, Android): the fallback runs.
     'picker-unsupported',
-    // Engine family of an opened game: which formats are worth supporting (mvmz: MV or MZ, not told apart).
-    'engine-mv', 'engine-mz', 'engine-mvmz', 'engine-xp', 'engine-vx', 'engine-vxace', 'engine-2k', 'engine-other',
+    // Engine family of an opened game: which formats are worth supporting (mvmz: MV or MZ, 2k: 2000 or 2003, not told apart).
+    'engine-mv', 'engine-mz', 'engine-mvmz', 'engine-xp', 'engine-vx', 'engine-vxace', 'engine-2k', 'engine-2000', 'engine-2003', 'engine-other',
     // Features used.
     'lightbox-image', 'lightbox-audio', 'sprite-anim', 'filter-used', 'dupes-on', 'search-used',
     'feedback-shown', 'feedback-skipped', 'feedback-sent', 'switch-to-events',

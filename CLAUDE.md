@@ -40,7 +40,7 @@ Run both before pushing. Tests load `js/*.js` into a `node:vm` context (shared g
 ```
 js/preboot.js        — first script: Select Game Folder, folder input, drops and the View another way dialog work before the rest has loaded; Preboot.attach() at the end of app.js takes over what was picked
 js/constants.js      — regexes, EXT_REMAP, getMimeType(), canonicalExt(), sniffMime()/mimeFor() (type by bytes: some games ship WebP as .png_), savedName() (download name from the real type); NEW_FEATURES (false on the legacy copy) gates mp3/wav/mid listing, typing by bytes and WAV lengths; mvmzEngine() tells MV from MZ (System.json's `advanced`, else the encrypted extensions) so the engine is counted exactly
-js/xyz.js            — RPG Maker 2000/2003 .xyz images: xyzSize(), xyzToPng() (zlib palette + indices → indexed PNG with DecompressionStream/CompressionStream); used by entryToURL()/entryBytes() and the size filter
+js/xyz.js            — RPG Maker 2000/2003 .xyz images: xyzSize(), xyzToPng() (zlib palette + indices → indexed PNG with DecompressionStream/CompressionStream); used by entryToURL()/entryBytes() and the size filter; rm2kEdition(ldb, names) tells 2000 from 2003 by RPG_RT.ldb's top-level chunk ids (0x1D/0x1E/0x20 exist in 2003 only) or 2003-only RTP folders, for the label and engine-2000/engine-2003 (engine-2k = not told apart); same file in MakerLens Events
 js/state.js          — global S object
 js/decrypt-mvmz.js   — decryptMVMZ(buffer, hexKey)
 js/decrypt-rgssad.js — parseRGSSAD(buffer) → [{name, getData}]
