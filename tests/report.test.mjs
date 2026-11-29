@@ -24,10 +24,10 @@ test('kind() gives one of the fixed kinds, never anything from the message', () 
     [err('RemoteError', 'x', { code: 'link' }), 'format'],
     [err('SyntaxError', 'Unexpected token'), 'format'],
     [err('Error', 'x', { kind: 'read' }), 'read'],
-    [err('Error', 'x', { kind: 'Map001' }), 'other'],
-    [err('Error', 'anything else'), 'other'],
+    [err('Error', 'x', { kind: 'Map001' }), 'unknown'],
+    [err('Error', 'anything else'), 'unknown'],
     [vm.runInContext(readFileSync(new URL('../js/decrypt-rgssad.js', import.meta.url), 'utf8') + "\n;(() => { try { parseRGSSAD(new ArrayBuffer(4)); } catch (e) { return e; } })()", vm.createContext({ TextDecoder, DataView, Uint8Array, ArrayBuffer })), 'format'],
-    [null, 'other'],
+    [null, 'unknown'],
   ];
   for (const [e, want] of cases) {
     const k = Report.kind(e);
@@ -56,16 +56,16 @@ test('the picked name (folder, archive, link host) is replaced by [folder] in th
 
 test('text() lists what a bug report needs, in a fixed order', () => {
   const t = Report.text({
-    tool: 'MakerLens Assets', location: { protocol: 'https:', host: 'makerlens.kokoroou.com', pathname: '/assets/' }, way: 'open-picker', engine: 'RPG Maker MZ', step: 'Reading files',
+    tool: 'MakerLens Assets', location: { protocol: 'https:', host: 'makerlens.kokoroou.com', pathname: '/assets/' }, way: 'dir_pick', engine: 'RPG Maker MZ', step: 'Reading files',
     error: err('NotReadableError', 'The file could not be read'), ua: 'Chrome/131.0 (Windows NT 10.0)', date: new Date('2026-11-29T10:00:00Z'),
   });
   assert.equal(t, [
     'MakerLens Assets (makerlens.kokoroou.com/assets/)', 'Date: 2026-11-29', 'Browser: Chrome 131 on Windows',
-    'Opened with: Select Game Folder (folder picker)', 'Engine: RPG Maker MZ', 'Step: Reading files',
+    'Opened with: Folder, picked with a button', 'Engine: RPG Maker MZ', 'Step: Reading files',
     'Error kind: read (NotReadableError)', 'Message: The file could not be read',
   ].join('\n'));
   const empty = Report.text({ location: { protocol: 'file:', pathname: '/C:/Users/someone/makerlens/index.html' }, date: new Date('2026-11-29T00:00:00Z') });
   assert.match(empty, /^MakerLens \(local copy\)\n/);
   assert.doesNotMatch(empty, /someone/);
-  assert.match(empty, /Opened with: not recorded\nEngine: not detected\nStep: not recorded\nError kind: other\nMessage: $/);
+  assert.match(empty, /Opened with: not recorded\nEngine: not detected\nStep: not recorded\nError kind: unknown\nMessage: $/);
 });

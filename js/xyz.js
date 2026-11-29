@@ -73,7 +73,7 @@ async function xyzToPng(buffer) {
 }
 
 // ─── RPG Maker 2000 or 2003 ───────────────────────────
-// Tells the two editions apart for the label and the engine-2000 / engine-2003 count, without
+// Tells the two editions apart for the label and the 2000 / 2003 step code of an open name, without
 // reading any of the game's text: only the top-level chunk ids of RPG_RT.ldb (EasyRPG liblcf,
 // generated/database.csv): 0x1D battle commands, 0x1E classes and 0x20 battler animations exist
 // in 2003 databases only. Without the database, 2003-only RTP folders (Battle2/, BattleCharSet/,

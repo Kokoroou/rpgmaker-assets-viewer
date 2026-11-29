@@ -257,29 +257,28 @@ async function loadGameFolder(allFiles) {
 // ─── Load lifecycle ───────────────────────────────────
 // Wraps one open-folder/archive action: busy UI, loader overlay, cancel and
 // error handling. `task` opens the loader itself once it knows the name.
-// `way` is the open-* event name (js/analytics.js); the loader notes the engine with
-// noteEngine() and it is counted only once the game is open.
+// `way` is the way code of the open (OPEN.way in js/analytics.js); the loader notes the engine
+// with noteEngine() as soon as it knows it. One name goes out when the open ends (trackOpen()):
+// way, engine (or 'open' if it stopped before), ok / cancel / fail and the error kind.
 let _loading = false, _openEngine = null;
 const noteEngine = label => { _openEngine = label; };
 async function runLoad(task, way) {
   if (_loading || Loader.active) return;
   _loading = true;
   _openEngine = null;
-  if (way) track(way);
   const orig = EL.openBtn.innerHTML;
   EL.openBtn.disabled = true;
   EL.openBtn.innerHTML = '<span class="status-spinner"></span><span class="btn-label">Loading…</span>';
   try {
     await task();
     Loader.close();
-    track('open-ok');
-    track(engineEvent(_openEngine));
+    trackOpen(way, _openEngine, 'ok');
   } catch (e) {
     if (e?.name === 'AbortError') {
       Loader.close();
-      track('open-cancel');
+      trackOpen(way, _openEngine, 'cancel');
     } else {
-      track('open-fail-' + Report.kind(e));
+      trackOpen(way, _openEngine, 'fail', Report.kind(e));
       const msg = e?.message || String(e);
       // The box under the error: what a bug report needs, kept on this device (js/report.js).
       if (Loader.active) Loader.fail(msg, info => Report.text({
@@ -304,7 +303,7 @@ function openFileList(files) {
   return runLoad(async () => {
     Loader.open({ kind: 'folder', name: folderNameOf(files), steps: FOLDER_STEPS });
     await loadGameFolder(files);
-  }, 'open-input');
+  }, 'dir_pick');
 }
 
 // Folder behind a directory handle or entry (directory picker, drag & drop).
@@ -314,7 +313,7 @@ function openFileList(files) {
 // `sources` is a list of {fs, root} to try in order (handle API, then entries).
 const LAZY_STEPS = ['detect', 'scan', 'load'];
 
-function openFolderLazy(name, sources, way = 'open-picker') {
+function openFolderLazy(name, sources, way = 'dir_pick') {
   return runLoad(async () => {
     Loader.open({ kind: 'folder', name, steps: LAZY_STEPS });
     Loader.step('detect', 'active');
@@ -344,6 +343,7 @@ function openFolderLazy(name, sources, way = 'open-picker') {
 
     const info = await detectLazy(fs, root, items);
     Loader.check();
+    noteEngine(info.engine || (info.hasSystem ? mvmzEngine(info.system) || 'MV/MZ' : ''));
     const scan = new FolderScan(fs, name);
     scan.key = info.key;
     if (info.hasSystem) scan.keys.set(info.inWww ? `${name}/www` : name, info.key);
@@ -374,7 +374,7 @@ function openFolderLazy(name, sources, way = 'open-picker') {
 // Loose media files dropped without a folder (roadmap item 2). Encrypted MV/MZ
 // files need the game's key: from a System.json picked with them, or typed by the
 // user (openPickedFiles → askKey). Files that fail later show the usual per-file error.
-function openLooseFiles(files, key = '') {
+function openLooseFiles(files, key = '', way = 'files_pick') {
   return runLoad(async () => {
     Loader.open({ kind: 'files', name: `${files.length} file${files.length === 1 ? '' : 's'}`, steps: ['index'] });
     Loader.step('index', 'active', `0 / ${fmtNum(files.length)}`);
@@ -391,14 +391,14 @@ function openLooseFiles(files, key = '') {
     Loader.step('index', 'done', mediaSummary(map));
     noteEngine(mvmzEngine(null, list));
     commitLibrary(map, new Map([['__root__', list]]), key);
-  }, 'open-files');
+  }, way);
 }
 
-function openArchive(file) {
+function openArchive(file, way = 'archive_pick') {
   return runLoad(async () => {
     Loader.open({ kind: 'archive', name: file.name, steps: ARCHIVE_STEPS });
     await loadRGSSAD(file);
-  }, 'open-archive');
+  }, way);
 }
 
 // ─── Game link (js/remote.js) ─────────────────────────
@@ -451,7 +451,7 @@ function openRemote(link) {
     commitLibrary(files, folders, key);
     S.remoteLink = link;
     syncSwitch();
-  }, 'open-link');
+  }, 'link_enter');
 }
 
 // ─── Switch to MakerLens Events ───────────────────────
@@ -495,7 +495,7 @@ EL.switchGo.addEventListener('click', async () => {
 async function openHandoff() {
   const handle = await Handoff.receive();
   if (!handle || _loading || Loader.active || S.files.size) return;
-  const open = () => openFolderLazy(handle.name, [{ fs: FS_HANDLE, root: handle }], 'open-handoff');
+  const open = () => openFolderLazy(handle.name, [{ fs: FS_HANDLE, root: handle }], 'handoff_auto');
   if (await Handoff.permission(handle, false) === 'granted') { open(); return; }
   EL.handoffName.textContent = handle.name;
   EL.handoff.hidden = false;
@@ -611,7 +611,7 @@ const isEncrypted = name => ENC_IMAGE_EXT.test(name) || ENC_AUDIO_EXT.test(name)
 
 // Picked or dropped files (no folder). A System.json among them gives the key;
 // encrypted files without one ask the user for it.
-async function openPickedFiles(picked) {
+async function openPickedFiles(picked, way = 'files_pick') {
   if (!picked.length) return;
   const media = picked.filter(f => MEDIA_EXT.test(f.name));
   if (!media.length) {
@@ -623,10 +623,10 @@ async function openPickedFiles(picked) {
   if (sys) { try { key = parseKeyInput(JSON.parse(await sys.text()).encryptionKey) || ''; } catch {} }
   const enc = media.find(f => isEncrypted(f.name));
   if (enc && !key) {
-    askKey(k => keyError(enc, k), k => openLooseFiles(media, k));
+    askKey(k => keyError(enc, k), k => openLooseFiles(media, k, way));
     return;
   }
-  await openLooseFiles(media, key);
+  await openLooseFiles(media, key, way);
 }
 
 // ─── Key from the user ────────────────────────────────
@@ -819,14 +819,14 @@ async function handleDropPairs(pairs) {
   const arch = pairs.find(p => p.entry?.isFile !== false && /\.(rgssad|rgss2a|rgss3a)$/i.test(p.entry?.name || p.file?.name || ''));
   if (arch) {
     const file = arch.file || await new Promise((res, rej) => arch.entry.file(res, rej));
-    await openArchive(file);
+    await openArchive(file, 'archive_drop');
     return;
   }
 
   // Loose media files (no folder)
   if (!pairs.some(p => p.entry?.isDirectory)) {
     const loose = pairs.map(p => p.file).filter(Boolean);   // media, and maybe the game's System.json
-    if (loose.some(f => MEDIA_EXT.test(f.name))) await openPickedFiles(loose);
+    if (loose.some(f => MEDIA_EXT.test(f.name))) await openPickedFiles(loose, 'files_drop');
     return;
   }
 
@@ -843,7 +843,7 @@ async function handleDropPairs(pairs) {
   await openFolderLazy(dirPair.entry.name, [
     { fs: FS_HANDLE, root: handlePromise.then(h => h?.kind === 'directory' ? h : null) },
     { fs: FS_ENTRY,  root: dirPair.entry },
-  ], 'open-drop');
+  ], 'dir_drop');
 }
 
 let _dragDepth = 0;

@@ -3,7 +3,7 @@
 // When a game does not open, the loader shows these lines under the error, with a Copy button and
 // links to GitHub Issues and Discussions. They are built and kept ON THIS DEVICE ONLY: nothing
 // here is sent anywhere. The person reads them, and pastes them into an issue if they want to.
-// The anonymous counter (js/analytics.js) gets only the fixed kind name: 'open-fail-' + kind().
+// The anonymous counter (js/analytics.js) gets only the fixed kind: the last code of …-fail-<kind>.
 //
 // No DOM: tested in node (tests/report.test.mjs).
 var Report = (function () {
@@ -11,10 +11,10 @@ var Report = (function () {
 
   // Fixed kinds of failure. The same word shows in the box ("Error kind: read") and is counted,
   // so a report and the counter speak of the same thing. Never built from the message.
-  var KINDS = ['nomedia', 'permission', 'read', 'memory', 'network', 'format', 'other'];
+  var KINDS = ['nomedia', 'permission', 'read', 'memory', 'network', 'format', 'unknown'];
 
   function kind(e) {
-    if (!e) return 'other';
+    if (!e) return 'unknown';
     if (e.noMedia) return 'nomedia';
     if (e.kind && KINDS.indexOf(e.kind) >= 0) return e.kind;   // set by the loader that threw it
     var n = e.name || '', m = String(e.message || '');
@@ -24,7 +24,7 @@ var Report = (function () {
     if (n === 'QuotaExceededError' || n === 'RangeError' || /out of memory|allocation failed/i.test(m)) return 'memory';
     if (n === 'TypeError' && /fetch|network|load failed/i.test(m)) return 'network';
     if (n === 'SyntaxError') return 'format';
-    return 'other';
+    return 'unknown';
   }
 
   // Browser and system in words ("Chrome 131 on Windows"), from the user agent. Shown in the box
@@ -43,11 +43,12 @@ var Report = (function () {
     return b + ' on ' + os;
   }
 
-  // How the game was opened, in words (the open-* way names of js/analytics.js).
+  // How the game was opened, in words (the way codes of OPEN in js/analytics.js).
   var WAYS = {
-    'open-picker': 'Select Game Folder (folder picker)', 'open-drop': 'Dropped on the page',
-    'open-input': 'Select Game Folder (browser upload dialog)', 'open-archive': 'Archive (.rgssad, .rgss2a, .rgss3a)',
-    'open-files': 'Individual files', 'open-link': 'Game link', 'open-handoff': 'Handed over from the other MakerLens tool'
+    dir_pick: 'Folder, picked with a button', dir_drop: 'Folder, dropped on the page',
+    archive_pick: 'Archive (.rgssad, .rgss2a, .rgss3a), picked with a button', archive_drop: 'Archive, dropped on the page',
+    files_pick: 'Individual files, picked with a button', files_drop: 'Individual files, dropped on the page',
+    link_enter: 'Game link', handoff_auto: 'Handed over from the other MakerLens tool'
   };
 
   // Where the page runs: host and path on the web ("makerlens.kokoroou.com/assets/"); a copy opened
