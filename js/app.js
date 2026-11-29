@@ -283,7 +283,7 @@ async function runLoad(task, way) {
       const msg = e?.message || String(e);
       // The box under the error: what a bug report needs, kept on this device (js/report.js).
       if (Loader.active) Loader.fail(msg, info => Report.text({
-        tool: 'MakerLens Assets', location, way, engine: _openEngine, step: info.step,
+        tool: 'MakerLens Assets', location, way, engine: _openEngine, step: info.step, name: info.name,
         error: e, message: msg, ua: navigator.userAgent
       }));
       setStatus(EL.setupStatus, 'err', `✕ ${msg}`);

@@ -45,6 +45,15 @@ test('browser() names the browser and system in words', () => {
   assert.equal(Report.browser(''), 'Unknown browser on an unknown system');
 });
 
+test('the picked name (folder, archive, link host) is replaced by [folder] in the message', () => {
+  const t = Report.text({ name: 'My Game', message: '"My Game" is a folder inside the game. Select the folder above My Game.' });
+  assert.match(t, /Message: "\[folder\]" is a folder inside the game\. Select the folder above \[folder\]\.$/);
+  assert.doesNotMatch(t, /My Game/);
+  assert.match(Report.text({ name: 'Game.rgss3a', error: new Error('Could not read Game.rgss3a') }), /Message: Could not read \[folder\]$/);
+  assert.equal(Report.redact('Read 3 files of 3 files', '3 files'), 'Read 3 files of 3 files');   // a count, not a name
+  assert.equal(Report.redact('a b', 'a'), 'a b');   // one letter: too short to be a name
+});
+
 test('text() lists what a bug report needs, in a fixed order', () => {
   const t = Report.text({
     tool: 'MakerLens Assets', location: { protocol: 'https:', host: 'makerlens.kokoroou.com', pathname: '/assets/' }, way: 'open-picker', engine: 'RPG Maker MZ', step: 'Reading files',

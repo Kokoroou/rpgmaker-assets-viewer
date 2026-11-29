@@ -1166,7 +1166,7 @@ const Loader = (() => {
       step = step || li.querySelector('.ls-label')?.textContent || '';
       li.className = 'loader-step error';
     }
-    showReport(typeof details === 'function' ? details({ step }) : '');
+    showReport(typeof details === 'function' ? details({ step, name: nameEl.textContent }) : '');
     root.classList.add('failed');
     titleEl.textContent = 'Could not open this game';
     errEl.textContent = message;

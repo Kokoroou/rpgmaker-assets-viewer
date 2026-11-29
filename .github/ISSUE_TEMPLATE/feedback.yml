@@ -50,5 +50,5 @@ body:
     id: details
     attributes:
       label: Details from the error box (optional)
-      description: If a game did not open, open "Details for a bug report" in the error box, press Copy details and paste here. Read it first and remove anything you do not want to share, such as a folder name.
+      description: If a game did not open, open "Details for a bug report" in the error box, press Copy details and paste here. Your folder name is already shown as [folder]. Read it first and remove anything you do not want to share, such as a game title.
       render: text

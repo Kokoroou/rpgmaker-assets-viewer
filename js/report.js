@@ -57,7 +57,17 @@ var Report = (function () {
     return loc.host + loc.pathname;
   }
 
-  // info: { tool, location, way, engine, step, error, message, ua, date }. Returns plain text lines.
+  // The name the person picked (folder, archive, game link host) often IS the game's title. The box
+  // links to public GitHub issues, so the name is replaced by [folder] wherever it appears; the
+  // error message above the box still shows it. A count like "3 files" is not a name: kept.
+  function redact(str, name) {
+    str = String(str);
+    name = String(name || '').trim();
+    if (name.length < 2 || /^\d[\d,.]* files?$/.test(name)) return str;
+    return str.split(name).join('[folder]');
+  }
+
+  // info: { tool, location, way, engine, step, name, error, message, ua, date }. Returns plain text lines.
   function text(info) {
     info = info || {};
     var e = info.error, k = kind(e);
@@ -69,10 +79,10 @@ var Report = (function () {
       'Engine: ' + (info.engine || 'not detected'),
       'Step: ' + (info.step || 'not recorded'),
       'Error kind: ' + k + (e && e.name && e.name !== 'Error' ? ' (' + e.name + ')' : ''),
-      'Message: ' + String(info.message || (e && e.message) || e || '')
+      'Message: ' + redact(info.message || (e && e.message) || e || '', info.name)
     ];
     return lines.join('\n');
   }
 
-  return { KINDS: KINDS, kind: kind, browser: browser, where: where, text: text };
+  return { KINDS: KINDS, kind: kind, browser: browser, where: where, redact: redact, text: text };
 }());
