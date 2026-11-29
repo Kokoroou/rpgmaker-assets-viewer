@@ -31,9 +31,7 @@
     if (!btn) return;
     function cur() { return root.getAttribute('data-theme') || sys(); }
     function sync() {
-      var next = cur() === 'dark' ? 'light' : 'dark';
-      btn.setAttribute('aria-label', 'Switch to ' + next + ' theme');
-      btn.setAttribute('title', 'Switch to ' + next + ' theme');
+      btn.setAttribute('aria-pressed', String(cur() === 'dark'));
       var bg = getComputedStyle(root).getPropertyValue('--bg').trim();
       var metas = document.querySelectorAll('meta[name="theme-color"]');
       for (var i = 0; i < metas.length; i++) if (bg) metas[i].setAttribute('content', bg);
