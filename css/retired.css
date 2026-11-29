@@ -100,13 +100,6 @@ a { color: inherit; }
 .layer[data-pos="front"] .tag { background: var(--a-bg); color: var(--a-on); border-color: var(--t); }
 .layer[data-pos="back"] .tag { bottom: auto; top: -12px; left: auto; right: 14px; }
 
-/* The whole card is the link; this round arrow on the screens says so where the button is
-   still below the fold (phones). */
-.stack-go { position: absolute; z-index: 3; right: 0; bottom: 0; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--t); box-shadow: 3px 3px 0 var(--shadow); background: var(--a-bg); color: var(--a-on); transition: transform .12s var(--ease), box-shadow .12s var(--ease); }
-#go-events .stack-go { background: var(--t); color: var(--bg); }
-.stack-go svg { width: 20px; height: 20px; }
-.card:hover .stack-go { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--shadow); }
-
 /* Window drawn in SVG, coloured by the tokens */
 .u-win { fill: var(--s1); stroke: var(--t); stroke-width: 2; }
 .u-bar { fill: var(--s2); }
@@ -177,14 +170,20 @@ a { color: inherit; }
   .cards { grid-template-columns: minmax(0, 1fr); gap: 28px; max-width: 560px; margin: 0 auto; }
 }
 @media (max-width: 640px) {
-  .notice { padding-top: 36px; }
-  .lead { font-size: 17px; }
+  .notice { padding-top: 16px; }
+  .kicker { margin-bottom: 12px; }
+  .move { margin-top: 16px; padding: 8px 12px; }
+  .picks-h, .card .url, .card .label { display: none; }
+  .card-text { gap: 6px; }
+  .card-text p { font-size: 15px; line-height: 1.45; }
+  .lead { display: none; }
+  .notice h1 { font-size: 34px; }
   .move { flex-direction: column; gap: 4px; }
   .move svg { transform: rotate(90deg); }
   .move s { font-size: 12px; }
-  .picks { padding: 32px 0 48px; }
-  .stack { margin: 26px 16px 24px; }
-  .card-text { padding: 18px 18px 20px; }
+  .picks { padding: 20px 0 48px; }
+  .stack { width: 82%; margin: 20px auto 16px; }
+  .card-text { padding: 14px 18px 18px; }
   .card h3 { font-size: 26px; }
   .card-text .btn { align-self: stretch; }
 }
