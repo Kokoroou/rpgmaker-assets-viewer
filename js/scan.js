@@ -259,14 +259,16 @@ async function detectLazy(fs, root, rootItems) {
   if (NEW_FEATURES && rootItems.some(it => !fs.isDir(it) && /^RPG_RT\.(ldb|lmt)$/i.test(fs.name(it)))) engine = RM2K_ENGINE;
   else if (await has(base, 'js', 'rmmz_core.js')) engine = 'RPG Maker MZ';
   else if (await has(base, 'js', 'rpg_core.js')) engine = 'RPG Maker MV';
-  let key = '';
+  let key = '', system = null;
   if (sys) {
     try {
-      const json = JSON.parse(await (await fs.file(sys)).text());
-      if (json.encryptionKey) key = json.encryptionKey;
+      system = JSON.parse(await (await fs.file(sys)).text());
+      if (system.encryptionKey) key = system.encryptionKey;
     } catch {}
   }
-  return { engine, key, hasSystem: !!sys, inWww: base === www && !!www };
+  // system: the parsed System.json, kept only to tell MV from MZ (mvmzEngine, constants.js).
+  if (!engine && system) engine = mvmzEngine(system);
+  return { engine, key, system, hasSystem: !!sys, inWww: base === www && !!www };
 }
 
 // ─── Background loading UI ────────────────────────────

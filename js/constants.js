@@ -134,6 +134,18 @@ function engineEvent(label) {
        : /\bXP\b/.test(l) ? 'engine-xp' : /\bMZ\b/.test(l) ? 'engine-mz' : /\bMV\b/.test(l) ? 'engine-mv' : 'engine-other';
 }
 
+// MV or MZ, told apart from what the loader already reads (never the files' content): MZ's
+// data/System.json has "advanced", MV's has not (MakerLens Events uses the same rule); without
+// it, the encrypted extensions (MZ: .png_ .ogg_ .m4a_, MV: .rpgmvp .rpgmvo .rpgmvm). null: unknown.
+function mvmzEngine(system, names) {
+  if (system && typeof system === 'object') return 'advanced' in system ? 'RPG Maker MZ' : 'RPG Maker MV';
+  for (const n of names || []) {
+    if (/\.(png|ogg|m4a)_$/i.test(n)) return 'RPG Maker MZ';
+    if (/\.rpgmv[pom]$/i.test(n)) return 'RPG Maker MV';
+  }
+  return null;
+}
+
 // What to say when a picked folder holds no image or audio: name it and say which folder to
 // pick. A folder inside the game (data/, js/, img/pictures…) gets "the folder above it".
 const INNER_DIRS = /^(data|js|fonts|save|movies|effects|icon|css|locales?)$/i;

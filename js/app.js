@@ -222,9 +222,11 @@ async function loadGameFolder(allFiles) {
   // One System.json per game: a folder may hold several, each with its own key.
   const sysFiles = allFiles.filter(f => /\/data\/System\.json$/i.test(f.webkitRelativePath || ''));
   const keys = new Map();
+  let system = null;   // the first System.json read: tells MV from MZ (mvmzEngine)
   for (const f of sysFiles) {
     try {
       const json = JSON.parse(await f.text());
+      system = system || json;
       keys.set(f.webkitRelativePath.replace(/\/data\/System\.json$/i, ''), json.encryptionKey || '');
     } catch {}
     Loader.check();
@@ -232,13 +234,13 @@ async function loadGameFolder(allFiles) {
   const key = keys.size === 1 ? [...keys.values()][0] : '';
   const sysJson = sysFiles.length > 0;
 
-  const engine = detectFolderEngine(allFiles);
+  const engine = detectFolderEngine(allFiles) || (sysJson ? mvmzEngine(system, allFiles.map(f => f.name)) : null);
   const games = [...keys.values()].filter(Boolean).length;
   Loader.step('detect', 'done',
     engine || sysJson ? `${engine || 'RPG Maker MV/MZ'} · ${games > 1 ? `${games} games, ${games} keys` : key ? 'encrypted' : 'not encrypted'}`
                       : 'Unknown layout, scanning for media');
 
-  noteEngine(engine || (sysJson ? 'MV/MZ' : ''));
+  noteEngine(engine || (sysJson ? 'MV/MZ' : mvmzEngine(null, allFiles.map(f => f.name)) || ''));
   await loadMVMZFolder(allFiles, key, keys);
 }
 
@@ -267,9 +269,13 @@ async function runLoad(task, way) {
       Loader.close();
       track('open-cancel');
     } else {
-      track(e?.noMedia ? 'open-fail-nomedia' : 'open-fail-other');
+      track('open-fail-' + Report.kind(e));
       const msg = e?.message || String(e);
-      if (Loader.active) Loader.fail(msg);
+      // The box under the error: what a bug report needs, kept on this device (js/report.js).
+      if (Loader.active) Loader.fail(msg, info => Report.text({
+        tool: 'MakerLens Assets', location, way, engine: _openEngine, step: info.step,
+        error: e, message: msg, ua: navigator.userAgent
+      }));
       setStatus(EL.setupStatus, 'err', `✕ ${msg}`);
     }
   } finally {
@@ -348,7 +354,7 @@ function openFolderLazy(name, sources, way = 'open-picker') {
     } catch (e) { scan.abort(); throw e; }
     if (!scan.hasFolder) { scan.abort(); throw noMediaError(name); }
 
-    noteEngine(info.engine || (info.hasSystem ? 'MV/MZ' : ''));
+    noteEngine(info.engine || mvmzEngine(info.system, [...scan.files.keys()]) || (info.hasSystem ? 'MV/MZ' : ''));
     commitLibrary(scan.files, scan.folders, scan.key, scan);
     // An MV/MZ folder behind a handle can move to MakerLens Events without being picked again.
     if (fs === FS_HANDLE && info.hasSystem) { S.folderHandle = root; syncSwitch(); }
@@ -373,6 +379,7 @@ function openLooseFiles(files, key = '') {
     }
     Loader.progress(1, 1);
     Loader.step('index', 'done', mediaSummary(map));
+    noteEngine(mvmzEngine(null, list));
     commitLibrary(map, new Map([['__root__', list]]), key);
   }, 'open-files');
 }
@@ -403,12 +410,13 @@ function openRemote(link) {
     Loader.step('detect', 'active');
     const manifest = await api.manifest();
     Loader.check();
-    let key = '';
+    let key = '', system = null;
     if (manifest.files['data/System.json'] !== undefined) {
-      key = (await api.json('data/System.json')).encryptionKey || '';
+      system = await api.json('data/System.json');
+      key = system.encryptionKey || '';
       Loader.check();
     }
-    const engine = manifest.engine ? `RPG Maker ${manifest.engine}` : 'RPG Maker MV/MZ';
+    const engine = manifest.engine ? `RPG Maker ${manifest.engine}` : mvmzEngine(system, Object.keys(manifest.files)) || 'RPG Maker MV/MZ';
     Loader.step('detect', 'done', `${engine} · ${key ? 'encrypted' : 'not encrypted'}`);
     noteEngine(engine);
 

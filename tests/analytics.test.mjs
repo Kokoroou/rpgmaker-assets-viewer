@@ -45,14 +45,27 @@ test('countEvent resolves after a short wait without an answer, and is a no-op o
   assert.equal(c.sent.length, 0);
 });
 
-test('countEvent sends each name at most once per page load', async () => {
+test('countEvent sends a feature name at most once per page load, and each game opened up to 30 times', async () => {
   const { sent, countEvent } = setup();
   sent.length = 0;
-  await countEvent('open-picker');
-  await countEvent('open-picker');
   await countEvent('lightbox-image');
-  assert.deepEqual(sent.map(u => u.searchParams.get('p')), ['as-open-picker', 'as-lightbox-image']);
+  await countEvent('lightbox-image');
+  await countEvent('open-picker');
+  await countEvent('open-picker');
+  await countEvent('engine-mz');
+  assert.deepEqual(sent.map(u => u.searchParams.get('p')), ['as-lightbox-image', 'as-open-picker', 'as-open-picker', 'as-engine-mz']);
   for (const u of sent) assert.deepEqual([...u.searchParams.keys()].sort(), ['e', 'p', 'rnd', 't']);
+  sent.length = 0;
+  for (let i = 0; i < 40; i++) await countEvent('open-ok');
+  assert.equal(sent.length, 30);   // a cap, so a loop can never flood the counter
+});
+
+test('every failure kind of js/report.js has its open-fail-* name, and js-error is listed', () => {
+  const list = readFileSync(new URL('../js/analytics.js', import.meta.url), 'utf8');
+  const ctx = vm.createContext({});
+  vm.runInContext(readFileSync(new URL('../js/report.js', import.meta.url), 'utf8') + '\nthis.Report = Report;', ctx);
+  for (const k of ctx.Report.KINDS) assert.ok(list.includes(`'open-fail-${k}'`), k);
+  assert.ok(list.includes(`'js-error'`));
 });
 
 test('every name the app counts is in the list analytics.js sends', () => {
@@ -63,7 +76,20 @@ test('every name the app counts is in the list analytics.js sends', () => {
   for (const m of src.matchAll(/(?:[}\]], |way = )'((?:open|engine)-[a-z0-9-]+)'/g)) used.add(m[1]);   // runLoad's way argument
   for (const m of readFileSync(new URL('../js/constants.js', import.meta.url), 'utf8').matchAll(/'(engine-[a-z0-9]+)'/g)) used.add(m[1]);
   assert.ok(used.size > 20);
-  for (const name of used) assert.ok(list.includes(`'${name}'`), `${name} is not in EVENTS`);
+  // 'open-fail-' + Report.kind(e): every kind is checked against EVENTS in its own test
+  for (const name of used) if (!name.endsWith('-')) assert.ok(list.includes(`'${name}'`), `${name} is not in EVENTS`);
+});
+
+test('mvmzEngine tells MV from MZ by System.json, else by the encrypted extensions', () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(readFileSync(new URL('../js/constants.js', import.meta.url), 'utf8') + '\nthis.mvmzEngine = mvmzEngine;', ctx);
+  const f = ctx.mvmzEngine;
+  assert.equal(f({ advanced: { screenWidth: 816 }, encryptionKey: 'ab' }), 'RPG Maker MZ');
+  assert.equal(f({ encryptionKey: 'ab', gameTitle: 'x' }), 'RPG Maker MV');
+  assert.equal(f(null, ['img/pictures/a.png_', 'audio/se/b.ogg_']), 'RPG Maker MZ');
+  assert.equal(f(null, ['www/img/a.rpgmvp']), 'RPG Maker MV');
+  assert.equal(f(null, ['a.png', 'b.ogg']), null);
+  assert.equal(f(null, null), null);
 });
 
 test('engineEvent maps engine labels to the fixed engine names', () => {
