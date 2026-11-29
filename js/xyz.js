@@ -71,3 +71,43 @@ async function xyzToPng(buffer) {
   for (const p of parts) { out.set(p, at); at += p.length; }
   return out;
 }
+
+// ─── RPG Maker 2000 or 2003 ───────────────────────────
+// Tells the two editions apart for the label and the 2000 / 2003 step code of an open name, without
+// reading any of the game's text: only the top-level chunk ids of RPG_RT.ldb (EasyRPG liblcf,
+// generated/database.csv): 0x1D battle commands, 0x1E classes and 0x20 battler animations exist
+// in 2003 databases only. Without the database, 2003-only RTP folders (Battle2/, BattleCharSet/,
+// BattleWeapon/) still say 2003. Returns 'RPG Maker 2003', 'RPG Maker 2000', or
+// 'RPG Maker 2000/2003' when neither can tell (no database, or one that does not parse).
+const RM2K3_CHUNKS = [0x1d, 0x1e, 0x20];
+const RM2K3_DIRS = /(^|[\\/])(Battle2|BattleCharSet|BattleWeapon)([\\/]|$)/i;
+function rm2kEdition(ldb, names) {
+  if ((names || []).some(n => RM2K3_DIRS.test(n))) return 'RPG Maker 2003';
+  const u = ldb instanceof Uint8Array ? ldb : ldb ? new Uint8Array(ldb) : null;
+  if (!u) return 'RPG Maker 2000/2003';
+  let pos = 0;
+  const ber = () => {
+    let v = 0, b, n = 0;
+    do {
+      if (pos >= u.length || ++n > 5) throw new Error('bad');
+      b = u[pos++]; v = v * 128 + (b & 0x7f);
+    } while (b & 0x80);
+    return v;
+  };
+  try {
+    const len = ber();
+    if (String.fromCharCode(...u.subarray(pos, pos + len)) !== 'LcfDataBase') return 'RPG Maker 2000/2003';
+    pos += len;
+    while (pos < u.length) {
+      const id = ber();
+      if (id === 0) break;
+      const size = ber();
+      if (RM2K3_CHUNKS.includes(id)) return 'RPG Maker 2003';
+      pos += size;
+      if (pos > u.length) throw new Error('bad');
+    }
+    return 'RPG Maker 2000';
+  } catch {
+    return 'RPG Maker 2000/2003';
+  }
+}
