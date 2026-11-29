@@ -54,13 +54,12 @@ a { color: inherit; }
 .skip:focus { top: 12px; }
 
 /* ── Notice ─────────────────────────────────────────── */
-.notice { padding: 44px 0 8px; text-align: center; }
+.notice { padding: 56px 0 8px; text-align: center; }
 .notice .wrap { max-width: 860px; }
 .kicker { display: inline-block; font: 700 13px/1.3 var(--mono); color: var(--a); border: 2px solid var(--a); background: var(--s1); border-radius: 999px; padding: 6px 14px; margin-bottom: 20px; transform: rotate(-1.2deg); }
 .notice h1 { font-size: clamp(36px, 5vw, 60px); line-height: 1.05; letter-spacing: -.025em; }
 .notice h1 em { font-style: italic; color: var(--a); }
-.lead { margin: 20px auto 0; max-width: 40rem; font-size: 19px; color: var(--t2); }
-.move { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; margin-top: 24px; padding: 10px 16px; font: 400 14px/1.4 var(--mono); background: var(--s1); border: 2px solid var(--t); border-radius: var(--r); box-shadow: 4px 4px 0 var(--shadow); }
+.move { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; margin-top: 28px; padding: 10px 16px; font: 400 14px/1.4 var(--mono); background: var(--s1); border: 2px solid var(--t); border-radius: var(--r); box-shadow: 4px 4px 0 var(--shadow); }
 .move s { color: var(--t3); text-decoration-thickness: 2px; overflow-wrap: anywhere; }
 .move svg { width: 16px; height: 16px; color: var(--a); flex: none; }
 .move b { color: var(--t); overflow-wrap: anywhere; }
@@ -68,25 +67,23 @@ a { color: inherit; }
 .game-note[hidden] { display: none; }
 
 /* ── Two choices ────────────────────────────────────── */
-.picks { padding: 40px 0 72px; }
-.picks-h { font: 700 14px/1.3 var(--mono); color: var(--t2); text-align: center; margin-bottom: 24px; }
+.picks { padding: 48px 0 64px; }
 .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
 .card { display: flex; flex-direction: column; text-decoration: none; color: var(--t); background: var(--s1); border: 2px solid var(--t); border-radius: 12px; box-shadow: 6px 6px 0 var(--shadow); overflow: hidden; transition: transform .14s var(--ease), box-shadow .14s var(--ease); }
 .card:hover { transform: translate(-2px, -2px); box-shadow: 8px 8px 0 var(--shadow); color: var(--t); }
 .card:active { transform: translate(3px, 3px); box-shadow: 3px 3px 0 var(--shadow); }
 .card:focus-visible { outline: 3px solid var(--a); outline-offset: 4px; border-radius: 12px; }
-.card-text { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 20px 24px 24px; border-top: 2px solid var(--t); flex: 1; }
-.label { font: 700 12px/1 var(--mono); color: var(--a); text-transform: uppercase; letter-spacing: .06em; }
-.card h3 { font-size: 30px; line-height: 1.1; letter-spacing: -.015em; }
+.card-text { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "t b" "s b"; align-items: center; column-gap: 16px; row-gap: 2px; padding: 20px 24px; border-top: 2px solid var(--t); }
+.card-text h2 { grid-area: t; }
+.card-text p { grid-area: s; font: 400 14px/1.4 var(--mono); }
+.card-text .btn { grid-area: b; }
+.card h2 { font-size: 28px; line-height: 1.1; letter-spacing: -.015em; }
 .card-text p { color: var(--t2); }
-.card .url { font: 400 14px/1.4 var(--mono); color: var(--t); background: var(--s3); padding: 2px 8px; border-radius: 4px; overflow-wrap: anywhere; }
-.btn { margin-top: auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: var(--r); font: 700 15px/1 var(--mono); border: 2px solid var(--t); box-shadow: 4px 4px 0 var(--shadow); transition: transform .12s var(--ease), box-shadow .12s var(--ease); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: var(--r); font: 700 15px/1 var(--mono); border: 2px solid var(--t); box-shadow: 4px 4px 0 var(--shadow); transition: transform .12s var(--ease), box-shadow .12s var(--ease); }
 .btn svg { width: 16px; height: 16px; }
 .btn-p { background: var(--a-bg); color: var(--a-on); }
 .btn-s { background: var(--t); color: var(--bg); }
 .card:hover .btn { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--shadow); }
-.card-text .btn { margin-top: 6px; }
-.bookmark { margin-top: 32px; text-align: center; font: 400 14px/1.5 var(--mono); color: var(--t2); }
 
 /* Two screens of the tool, one over the other; js/retired.js swaps them every few seconds
    (data-pos front/back). The back one sits up and to the right. */
@@ -171,17 +168,22 @@ a { color: inherit; }
 }
 @media (max-width: 640px) {
   .notice { padding-top: 36px; }
-  .lead { font-size: 17px; }
   .move { flex-direction: column; gap: 4px; }
   .move svg { transform: rotate(90deg); }
   .move s { font-size: 12px; }
   .picks { padding: 32px 0 48px; }
   .stack { margin: 26px 16px 24px; }
-  .card-text { padding: 18px 18px 20px; }
-  .card h3 { font-size: 26px; }
-  .card-text .btn { align-self: stretch; }
+  .card h2 { font-size: 24px; }
+  .card-text { grid-template-columns: minmax(0, 1fr); grid-template-areas: "t" "s" "b"; padding: 16px 18px 20px; }
+  .card-text .btn { margin-top: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .layer, .card, .btn { transition: none; }
 }
+
+/* One-line footer */
+.foot-s { border-top: 2px solid var(--t); background: var(--s1); }
+.foot-s .wrap { display: flex; justify-content: center; gap: 8px; padding-top: 8px; padding-bottom: 8px; }
+.foot-s a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; font: 400 14px/1 var(--mono); color: var(--t2); text-decoration: none; }
+.foot-s a:hover { color: var(--t); text-decoration: underline; text-decoration-color: var(--a); text-decoration-thickness: 2px; text-underline-offset: 3px; }
