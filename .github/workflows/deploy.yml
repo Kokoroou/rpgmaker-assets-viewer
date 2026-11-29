@@ -1,18 +1,19 @@
-# Deploy the LEGACY copy of the site to GitHub Pages on every push to main, after the site checks
+# Deploy the RETIRED legacy copy to GitHub Pages on every push to main, after the site checks
 # and unit tests pass (the same commands as ci.yml's lint/test, a few seconds).
 # Deploy does not wait for the whole CI workflow on purpose: its Semgrep job scans the
 # full tree on main, so a pre-existing finding would block every deploy.
 #
-# The public home is now https://makerlens.kokoroou.com/assets/ (built by the
-# Kokoroou/makerlens repo); this copy keeps old links working and shows a "moved"
-# banner (js/site.js).
+# The public home is https://makerlens.kokoroou.com/assets/ (built by the Kokoroou/makerlens
+# repo). The GitHub Pages copy was retired on 30 November 2026: it now publishes only the
+# retirement notice (retired.html, via scripts/assemble-retired.sh) as every page and as the
+# 404 page, with one way to MakerLens Assets and one to MakerLens Events (path, query and
+# #hash kept, so old game links still open).
 #
 # One-time setup: Settings → Pages → Build and deployment → Source: "GitHub Actions"
 # (instead of "Deploy from a branch"); until then the deploy job fails and the site
 # keeps being served from the branch.
 #
-# Only the public site is published: development files (CLAUDE.md, docs/, scripts/,
-# tests/, .github/, references/) stay out of the artifact.
+# Only the notice and its own files are published; the app stays out of the artifact.
 name: Deploy
 
 on:
@@ -49,10 +50,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Assemble site
+      - name: Assemble the retirement notice
         run: |
           set -euo pipefail
-          scripts/assemble-site.sh _site
+          scripts/assemble-retired.sh _site
           touch _site/.nojekyll # serve files as-is
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
