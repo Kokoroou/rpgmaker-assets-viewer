@@ -471,6 +471,16 @@
     <div id="loader-bar" role="progressbar" aria-labelledby="loader-title" aria-valuemin="0" aria-valuemax="100"><div id="loader-fill"></div></div>
     <ol id="loader-steps"></ol>
     <div id="loader-error" role="alert"></div>
+    <details id="loader-report" class="lens-only" hidden>
+      <summary>Details for a bug report</summary>
+      <p class="loader-report-note">Made on this device and sent nowhere. Your folder name is shown as [folder]; read the rest before you share it.</p>
+      <pre id="loader-report-text"></pre>
+      <div class="loader-report-actions">
+        <button class="btn-ghost btn-sm" id="loader-report-copy" type="button">Copy details</button>
+        <a class="btn-ghost btn-sm" href="https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/new?template=feedback.yml" rel="noopener" target="_blank">Report a problem</a>
+        <a class="btn-ghost btn-sm" href="https://github.com/Kokoroou/makerlens/discussions" rel="noopener" target="_blank">Ask in Discussions</a>
+      </div>
+    </details>
     <div id="loader-live" class="sr-only" aria-live="polite"></div>
     <div class="loader-foot">
       <span class="loader-note"><svg width="14" height="14" aria-hidden="true"><use href="#i-shield"/></svg>Processed on your device, nothing is uploaded</span>
@@ -549,6 +559,7 @@
 <script src="js/sprite.js"></script>
 <script src="js/remote.js"></script>
 <script src="js/handoff.js"></script>
+<script src="js/report.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/scan.js"></script>
 <script src="js/dupes.js"></script>

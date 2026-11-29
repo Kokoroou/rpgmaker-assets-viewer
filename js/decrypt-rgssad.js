@@ -17,6 +17,9 @@ function rgssDecryptData(rawBytes, startKey) {
 }
 
 // RPG Maker XP and VX (.rgssad, .rgss2a) — version byte = 1
+// kind 'format': the file is not an archive this reads (Report.kind in js/report.js, when present).
+function formatError(message) { const e = new Error(message); e.kind = 'format'; return e; }
+
 function parseRGSSADv1(buf) {
   const raw  = new Uint8Array(buf);
   const view = new DataView(buf);
@@ -96,11 +99,11 @@ function parseRGSSADv3(buf) {
 
 function parseRGSSAD(buf) {
   const raw = new Uint8Array(buf);
-  if (raw.length < 12) throw new Error('Not a valid RGSSAD file (too short)');
+  if (raw.length < 12) throw formatError('Not a valid RGSSAD file (too short)');
   if (String.fromCharCode(...raw.slice(0, 6)) !== 'RGSSAD')
-    throw new Error('Not a valid RGSSAD file');
+    throw formatError('Not a valid RGSSAD file');
   const ver = raw[7];
   if (ver === 1) return parseRGSSADv1(buf);
   if (ver === 3) return parseRGSSADv3(buf);
-  throw new Error(`RGSSAD v${ver} is not supported (only v1 and v3 are supported)`);
+  throw formatError(`RGSSAD v${ver} is not supported (only v1 and v3 are supported)`);
 }
