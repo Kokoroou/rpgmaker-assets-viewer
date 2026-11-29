@@ -44,7 +44,7 @@ const Feedback = (() => {
   const publicSite = SITE.isPublic;   // js/site.js
   const forced     = new URLSearchParams(location.search).has('feedback'); // test the prompt anywhere
   const noTrack    = navigator.doNotTrack === '1' || !!navigator.globalPrivacyControl;
-  const event      = name => { if (typeof countEvent === 'function') countEvent(name); };
+  const event      = status => { if (typeof trackUse === 'function') trackUse('feedback_card', status); };   // js/analytics.js: feedback_card-<engine>-<status>
 
   const $f = id => document.getElementById(id);
   const card = $f('feedback'), errEl = $f('fb-error');
@@ -145,7 +145,7 @@ const Feedback = (() => {
       if (!card.hidden) return;
       if (busy()) { if (++tries < 120) showTimer = setTimeout(tryShow, 1000); return; }
       open('rate');
-      event('feedback-shown');
+      event('shown');
     };
     showTimer = setTimeout(tryShow, 1500);
   }
@@ -155,7 +155,7 @@ const Feedback = (() => {
     if (view === 'rate') {
       const s = load();
       if (s && !s.done) { s.skips = (s.skips || 0) + 1; s.nextAt = s.opens + SKIP_GAP; save(s); }
-      event('feedback-skipped');
+      event('skipped');
     }
     close();
   }
@@ -215,7 +215,7 @@ const Feedback = (() => {
     if (!ok) { card.querySelectorAll('input[name="fb-rating"]').forEach(r => { r.checked = false; }); return; }
     const s = load();
     if (s) { s.done = true; save(s); }
-    event('feedback-sent');
+    event('sent');
     $f('fb-follow-q').textContent = n <= 3 ? 'What went wrong?' : n === 4 ? 'What would make it 5?' : 'What do you like most?';
     setView('follow');
   }
