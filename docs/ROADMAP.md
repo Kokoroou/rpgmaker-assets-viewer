@@ -86,19 +86,19 @@ Reasonable, but needs confirmation that real users want it, or widens the scope 
 
 ## 4. Do not do
 
-Against the project's ground rules, legally risky, or not worth the benefit.
+Against the project's ground rules (see `LEGAL.md`), or not worth the benefit.
 
 | Item | Reason |
 |------|--------|
-| **Any server-side upload or sync** (including "share link", saving the library to the cloud, OCR/translation that calls an API with file content) | Violates the DMCA constraint in `LEGAL.md` and the privacy promise |
-| **Bundling or embedding real game assets** (sample images, demo audio, fixtures from real games) | Same legal reason; tests always use synthetic bytes |
+| **Any server-side upload or sync** (including "share link", saving the library to the cloud, OCR/translation that calls an API with file content) | Breaks the "files never leave your device" promise and the client-only rule in `LEGAL.md` |
+| **Bundling or embedding real game assets** (sample images, demo audio, fixtures from real games) | Not ours to share; tests always use synthetic bytes |
 | **Storing decryption keys or game/folder names** in localStorage, cookies or analytics | Keys stay in memory only; analytics must not know what users open. Also avoids needing a consent banner |
-| **Detailed analytics** (file counts, engine type, game size, errors with file names) | Even anonymous, they weaken the legal argument. For diagnosing errors, show them on the user's machine and let them copy them themselves |
+| **Detailed analytics** (file counts, engine type, game size, errors with file names) | The tool should not know what users open, even anonymously. For diagnosing errors, show them on the user's machine and let them copy them themselves |
 | **Loading or calling third-party hosts** (CDN, fonts, libraries) | The CSP allows only the GoatCounter endpoint (and the feedback inbox); stay dependency-free |
 | **Adding a build step, bundler, framework or package manager** | Loses the "open `index.html` and it runs" advantage and makes the code harder to verify |
-| **Editing or repackaging games** (re-encrypt, rebuild a project, patch a game, bypass copy protection) | Leaves the "view and extract" role and raises legal risk; other tools already do it better (RPG Maker Decrypter, Petschko) |
-| **Breaking the DRM/encryption of plugins or third-party protectors** | Outside the engine's standard formats; legal risk |
-| **Computing a key from the files** (known plaintext of PNG / OggS / `ftyp` headers, brute force) | Uses only the key the game ships in `data/System.json` or the archive, or one the user enters. Working a key out is breaking the protection; removed in item 1 |
+| **Editing or repackaging games** (re-encrypt, rebuild a project, patch a game, bypass copy protection) | Leaves the "view and extract" role; other tools already do it better (RPG Maker Decrypter, Petschko) |
+| **Breaking the DRM/encryption of plugins or third-party protectors** | Outside the engine's standard formats and the uses in `LEGAL.md` |
+| **Computing a key from the files** (known plaintext of PNG / OggS / `ftyp` headers, brute force) | Uses only the key the game ships in `data/System.json` or the archive, or one the user enters. The tool only reads with the game's own key; removed in item 1 |
 | **Text conversion/translation, map editors, save editors, engine emulation** | Different products (rpgmtranslate, Luminol, EasyRPG, mkxp...). Not worth duplicating the effort |
 | **Rewriting in WebAssembly/Rust just for speed** | Decryption is a 16-byte XOR; the bottleneck is disk I/O and image decoding, not CPU |
 | **Expanding to dozens of engines/formats like QuickBMS/GARbro/AssetStudio** | Those tools are specialized and mature; MakerLens wins on focus and ease of use |
