@@ -12,20 +12,24 @@ function decryptMVMZ(buffer, hexKey) {
   return body;
 }
 
-// Recover the 16-byte key from an encrypted image when System.json is missing or wrong.
-// Format: 16-byte RPG header, then the PNG whose first 16 bytes are XORed with the key.
-// Every PNG starts with the same 16 bytes (8-byte signature + IHDR length 13 + "IHDR"),
-// so key = ciphertext ^ known plaintext. Same idea as the reference decrypters listed in
-// docs/ROADMAP.md (item 1). Returns a 32-char hex string, or null if the file is not an
-// MV/MZ-encrypted image. The key is only held in memory by the caller.
-const PNG_PREFIX = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-                    0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52];
+// MakerLens never computes a key: it comes from the game's data/System.json, or the
+// user types it. A key recovered from the files themselves (known-plaintext on the PNG
+// header) was removed on purpose: see LEGAL.md.
 
-function deriveKeyFromPNG(buffer) {
+// A key the user typed or pasted: 32 hex digits, alone or inside a pasted line such as
+// "encryptionKey":"…". Returns it in lower case, or null.
+function parseKeyInput(text) {
+  const m = /(?:^|[^0-9a-f])([0-9a-f]{32})(?![0-9a-f])/i.exec(String(text || '').trim());
+  return m ? m[1].toLowerCase() : null;
+}
+
+// Does a key the user supplied open this MV/MZ-encrypted file? Decrypts the head and
+// checks that it starts like an image (or audio) file. Only checks a given key.
+// true / false, or null when the bytes are not an MV/MZ-encrypted file.
+function keyOpens(buffer, hexKey, isAudio) {
   if (!buffer || buffer.byteLength < 32) return null;
-  const b = new Uint8Array(buffer, 0, 32);
-  for (let i = 0; i < 16; i++) if (b[i] !== RPG_HEADER[i]) return null;
-  let hex = '';
-  for (let i = 0; i < 16; i++) hex += (b[16 + i] ^ PNG_PREFIX[i]).toString(16).padStart(2, '0');
-  return hex;
+  const hdr = new Uint8Array(buffer, 0, 16);
+  for (let i = 0; i < 16; i++) if (hdr[i] !== RPG_HEADER[i]) return null;
+  const mime = sniffMime(new Uint8Array(decryptMVMZ(buffer.slice(0, 32), hexKey)));
+  return mime.startsWith(isAudio ? 'audio/' : 'image/');
 }
