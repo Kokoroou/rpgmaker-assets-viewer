@@ -220,6 +220,9 @@
       <button class="btn-icon lens-hide" id="dupe-btn" aria-pressed="false" title="Unique only: hide files whose content is identical to another one (checked in the background)" aria-label="Unique only: hide identical copies">
         <svg width="18" height="18" aria-hidden="true"><use href="#i-copies"/></svg>
       </button>
+      <button class="btn-ghost btn-sm" id="key-btn" type="button" hidden title="Some files are encrypted and no key was found: enter the game's key">
+        <span>Enter key</span>
+      </button>
       <button class="btn-ghost btn-sm" id="dl-folder-btn" title="Download the files shown in this folder as one ZIP" aria-label="Download this folder as ZIP">
         <svg width="16" height="16" aria-hidden="true"><use href="#i-download"/></svg>
         <span class="btn-label">Download ZIP</span>
@@ -500,7 +503,7 @@
     </button>
     <button class="alt-opt" id="alt-files" type="button">
       <svg width="22" height="22" aria-hidden="true"><use href="#i-file"/></svg>
-      <span><strong>Individual files</strong><small>Any image or audio, such as <code>.png_</code> · <code>.ogg_</code> · <code>.rpgmvp</code></small></span>
+      <span><strong>Individual files</strong><small>Any image or audio, such as <code>.png_</code> · <code>.ogg_</code> · <code>.rpgmvp</code>; add <code>System.json</code> for encrypted ones</small></span>
     </button>
     <button class="alt-opt" id="alt-link" type="button">
       <svg width="22" height="22" aria-hidden="true"><use href="#i-link"/></svg>
@@ -515,6 +518,17 @@
     <div class="alt-actions">
       <button class="btn-ghost" id="alt-back" type="button">Back</button>
       <button class="btn-primary" id="alt-open" type="button">Open</button>
+    </div>
+  </div>
+  <!-- Encrypted files without data/System.json: the user gives the key (js/app.js askKey); it is never computed -->
+  <div id="alt-key-panel" hidden>
+    <label for="alt-key-input">Key of the game (<code>encryptionKey</code> in <code>data/System.json</code>)</label>
+    <input id="alt-key-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="32 letters and digits, 0–9 and a–f">
+    <p class="alt-hint" id="alt-key-hint">These files are encrypted. Copy the key from the game's <code>data/System.json</code>, or pick that file together with them. The key stays in this tab only.</p>
+    <div id="alt-key-error" class="alt-error" role="alert"></div>
+    <div class="alt-actions">
+      <button class="btn-ghost" id="alt-key-cancel" type="button">Cancel</button>
+      <button class="btn-primary" id="alt-key-open" type="button">Open</button>
     </div>
   </div>
 </dialog>

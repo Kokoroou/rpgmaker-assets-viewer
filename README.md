@@ -18,7 +18,7 @@ See and save the images and audio of an RPG Maker game, right in your browser. S
 
 - **Zero install, no build** — open the site, or `index.html` locally, in any modern browser
 - **Local-only processing** — files are read with the browser File API; no file or key is ever uploaded
-- **Automatic key handling** — reads `encryptionKey` from `data/System.json`; if that is missing or broken, recovers the key from a known PNG header (kept in memory only)
+- **Key from the game** — reads `encryptionKey` from `data/System.json`; for individual files, pick `System.json` with them or enter the key (kept in memory only). The key is never worked out from the files themselves
 - **Folders, archives and loose files** — pick or drop a game folder; or, under **View another way**, open an `.rgssad` / `.rgss2a` / `.rgss3a` archive on its own, individual files, or a game link
 - **Fast on big games** — folders are scanned lazily in the background; thumbnails load on demand
 - **Image and audio preview** — grid, lightbox with keyboard navigation and, on phones, swipe / pinch gestures with a bottom control bar, in-browser audio player
@@ -56,6 +56,7 @@ Algorithms and their sources are documented in the code comments (`js/decrypt-*.
 ## Privacy and legal
 
 - **Privacy:** your files and keys are processed only in your browser; nothing about them is sent anywhere. The public site does send two things: an anonymous count of page visits and of a few actions by name (GoatCounter: how a game was opened, which feature was used, never what), and feedback only when you choose to send it. What is sent, and what never is, is defined in [`privacy.html`](https://makerlens.kokoroou.com/assets/privacy.html), the single source of truth. A Content-Security-Policy makes the browser block every other host.
+- **Keys:** only the key the game ships (`data/System.json`, or the one inside an archive) or one you enter is used; MakerLens never works a key out from your files.
 - **Legal:** intended for your own assets or work done with the rights holder's permission. See [`LEGAL.md`](LEGAL.md) for intended use, user responsibility and takedown policy.
 
 ## Documentation

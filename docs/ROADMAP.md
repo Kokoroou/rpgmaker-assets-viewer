@@ -51,8 +51,8 @@ Large impact, small effort, within the current scope.
 
 | # | Item | Why | Effort |
 |---|------|-----|--------|
-| 1 ✅ | **Derive the key from the known PNG header** when `System.json` is missing, broken or altered | After the first 16 bytes, an `.rpgmvp` / `.png_` header is 16 known PNG bytes (signature + IHDR chunk), so XOR-ing back yields the key. Done: `deriveKeyFromPNG()` (images only; audio reuses the derived key). The key still lives only in memory | S |
-| 2 ✅ | **Open loose files** (drop a few `.rpgmvp` / `.png_` / `.rpgmvo`...) | Needs item 1 to work without `System.json`. For audio, try the key derived from images, or the known OggS header | S–M |
+| 1 ❌ | ~~Derive the key from the files when `System.json` is missing~~ | **Removed on purpose.** Computing a key the game does not ship (known plaintext of the PNG header) is breaking the protection, not reading it. Without `System.json` the user picks it or enters the key; MakerLens only checks a given key (`keyOpens()`) | — |
+| 2 ✅ | **Open loose files** (drop a few `.rpgmvp` / `.png_` / `.rpgmvo`...) | The key comes from a `System.json` picked with them or is entered by the user; it is never derived from the files | S–M |
 | 3 ✅ | **Per-file error reporting, without aborting the whole open** (corrupt archive, truncated file, wrong header) | Errors used to break the whole flow. List what is readable, mark bad files and say why | S–M |
 | 4 ✅ | **More tests for bad input**: wrong RGSSAD header, offset/size beyond the file, file names with `..` or odd characters, long loops | More reliability, and blocks path traversal on ZIP export. Fixtures are still built inside the tests, never real assets | S |
 | 5 ✅ | **Validate file names on ZIP export** (drop `..`, absolute paths, characters forbidden on Windows, names that collide after the extension changes) | Input archives are untrusted data; entry names go straight into the ZIP | S |
@@ -98,6 +98,7 @@ Against the project's ground rules, legally risky, or not worth the benefit.
 | **Adding a build step, bundler, framework or package manager** | Loses the "open `index.html` and it runs" advantage and makes the code harder to verify |
 | **Editing or repackaging games** (re-encrypt, rebuild a project, patch a game, bypass copy protection) | Leaves the "view and extract" role and raises legal risk; other tools already do it better (RPG Maker Decrypter, Petschko) |
 | **Breaking the DRM/encryption of plugins or third-party protectors** | Outside the engine's standard formats; legal risk |
+| **Computing a key from the files** (known plaintext of PNG / OggS / `ftyp` headers, brute force) | Uses only the key the game ships in `data/System.json` or the archive, or one the user enters. Working a key out is breaking the protection; removed in item 1 |
 | **Text conversion/translation, map editors, save editors, engine emulation** | Different products (rpgmtranslate, Luminol, EasyRPG, mkxp...). Not worth duplicating the effort |
 | **Rewriting in WebAssembly/Rust just for speed** | Decryption is a 16-byte XOR; the bottleneck is disk I/O and image decoding, not CPU |
 | **Expanding to dozens of engines/formats like QuickBMS/GARbro/AssetStudio** | Those tools are specialized and mature; MakerLens wins on focus and ease of use |
@@ -106,7 +107,7 @@ Against the project's ground rules, legally risky, or not worth the benefit.
 
 ## Suggested order
 
-1. Items 1 → 5 (robustness). Done: 1–5 (loose files: drop `.rpgmvp` / `.png_` / `.rpgmvo`... onto the page, the key is derived from the first image; `downloadFolder()` lists skipped files and why). Also done: 6, 7, 8, 9 and 10. Next: re-evaluate section 3 (item 11 if users ask for it).
+1. Items 1 → 5 (robustness). Done: 2–5 (loose files: drop `.rpgmvp` / `.png_` / `.rpgmvo`... onto the page, with `System.json` or an entered key; item 1 was removed; `downloadFolder()` lists skipped files and why). Also done: 6, 7, 8, 9 and 10. Next: re-evaluate section 3 (item 11 if users ask for it).
 2. Items 6 and 7 (sprites and loop points: the most visible differentiators).
 3. Item 9 (`.ksy` documentation) in parallel, independent of the code.
 4. Item 11 (RPG Maker 2000/2003) if users ask for it.
