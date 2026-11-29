@@ -20,14 +20,14 @@ function setup({ host = 'makerlens.kokoroou.com', dnt, gpc } = {}) {
 test('countEvent: the fixed names are sent as events with no other data', async () => {
   const { sent, images, countEvent } = setup();
   sent.length = 0; images.length = 0;
-  const done = countEvent('image_view-mz-use');
+  const done = countEvent('image_view-mz');
   assert.equal(sent.length, 1);
   assert.deepEqual([...sent[0].searchParams.keys()].sort(), ['e', 'p', 'rnd', 't']);
-  assert.equal(sent[0].searchParams.get('p'), 'as-image_view-mz-use');   // page code first
-  assert.equal(sent[0].searchParams.get('t'), 'as-image_view-mz-use');
+  assert.equal(sent[0].searchParams.get('p'), 'as-image_view-mz');   // page code first
+  assert.equal(sent[0].searchParams.get('t'), 'as-image_view-mz');
   images[0].onerror();                          // answered or failed: either way the page may go on
   await done;
-  await countEvent('feedback_card-mv-sent');
+  await countEvent('feedback_send');
   assert.equal(sent.length, 2);
   await countEvent('anything-else');            // not in the list: nothing is sent
   assert.equal(sent.length, 2);
@@ -35,31 +35,31 @@ test('countEvent: the fixed names are sent as events with no other data', async 
 
 test('countEvent resolves after a short wait without an answer, and is a no-op off the public site', async () => {
   const a = setup(); a.sent.length = 0;
-  await a.countEvent('dupes_on-mz-use');
+  await a.countEvent('dupes_on-mz');
   assert.equal(a.sent.length, 1);
   const b = setup({ host: 'localhost' });
-  await b.countEvent('dupes_on-mz-use');
+  await b.countEvent('dupes_on-mz');
   assert.equal(b.sent.length, 0);
   const c = setup({ gpc: true });
-  await c.countEvent('dupes_on-mz-use');
+  await c.countEvent('dupes_on-mz');
   assert.equal(c.sent.length, 0);
 });
 
 test('countEvent counts every name each time, up to 30 per name and page load; old names are gone', async () => {
   const { sent, countEvent } = setup();
   sent.length = 0;
-  await countEvent('image_view-mz-use');
-  await countEvent('image_view-mz-use');
+  await countEvent('image_view-mz');
+  await countEvent('image_view-mz');
   await countEvent('dir_pick-mz-ok');
   await countEvent('dir_drop-open-fail-nomedia');
-  assert.deepEqual(sent.map(u => u.searchParams.get('p')), ['as-image_view-mz-use', 'as-image_view-mz-use', 'as-dir_pick-mz-ok', 'as-dir_drop-open-fail-nomedia']);
+  assert.deepEqual(sent.map(u => u.searchParams.get('p')), ['as-image_view-mz', 'as-image_view-mz', 'as-dir_pick-mz-ok', 'as-dir_drop-open-fail-nomedia']);
   for (const u of sent) assert.deepEqual([...u.searchParams.keys()].sort(), ['e', 'p', 'rnd', 't']);
   sent.length = 0;
-  for (let i = 0; i < 40; i++) await countEvent('search_run-vxace-use');
+  for (let i = 0; i < 40; i++) await countEvent('search_run-vxace');
   assert.equal(sent.length, 30);   // a cap, so a loop can never flood the counter
   sent.length = 0;
   for (const old of ['open-ok', 'open-picker', 'engine-mz', 'open-fail-other', 'lightbox-image', 'sprite-anim', 'filter-used',
-    'dupes-on', 'search-used', 'feedback-shown', 'feedback-sent', 'switch-to-events', 'picker-unsupported', 'js-error']) await countEvent(old);
+    'dupes-on', 'search-used', 'feedback-shown', 'feedback-sent', 'feedback_card-mv-sent', 'image_view-mz-use', 'switch-to-events', 'picker-unsupported', 'js-error']) await countEvent(old);
   assert.equal(sent.length, 0);
 });
 
@@ -76,12 +76,14 @@ test('names: <use>-<step>-<status>[-<error>], only from the code table', () => {
   assert.equal(eventName('dir_drop', 'open', 'fail', 'nomedia'), 'dir_drop-open-fail-nomedia');
   assert.equal(eventName('link_enter', 'mv', 'fail', 'memory'), 'link_enter-mv-fail-memory');
   assert.equal(eventName('dir_pick', 'open', 'cancel'), 'dir_pick-open-cancel');
-  assert.equal(eventName('image_view', 'mz', 'use'), 'image_view-mz-use');
-  assert.equal(eventName('feedback_card', 'mv', 'skipped'), 'feedback_card-mv-skipped');
+  assert.equal(eventName('image_view', 'mz'), 'image_view-mz');
+  assert.equal(eventName('feedback_show'), 'feedback_show');
+  assert.equal(eventName('feedback_skip'), 'feedback_skip');
+  assert.equal(eventName('feedback_send'), 'feedback_send');
   assert.equal(eventName('page', 'open', 'fail', 'script'), 'page-open-fail-script');
-  for (const bad of [['dir', 'mz', 'ok'], ['dir_pick', 'mvz', 'ok'], ['dir_pick', 'mz', 'use'], ['dir_pick', 'mz', 'fail'],
+  for (const bad of [['dir', 'mz', 'ok'], ['dir_pick', 'mvz', 'ok'], ['dir_pick', 'mz'], ['dir_pick', 'mz', 'use'], ['dir_pick', 'mz', 'fail'],
     ['dir_pick', 'mz', 'fail', 'other'], ['dir_pick', 'mz', 'fail', 'script'], ['dir_pick', 'mz', 'ok', 'read'], ['image_view', 'mz', 'ok'],
-    ['page', 'mz', 'fail', 'read'], ['graph_view', 'mv', 'use'], ['toString', 'mz', 'use'], ['dir_pick', 'My Game', 'ok']]) assert.equal(eventName(...bad), '', bad.join());
+    ['page', 'mz', 'fail', 'read'], ['graph_view', 'mv', 'use'], ['image_view', 'mz', 'ok'], ['image_view', '', ''], ['feedback_show', 'mz'], ['feedback_show', '', 'ok'], ['feedback_card', 'mz', 'shown'], ['toString', 'mz'], ['dir_pick', 'My Game', 'ok']]) assert.equal(eventName(...bad), '', bad.join());
   const statuses = [...new Set(Object.values(USES).flatMap(u => u.status))];
   const errors = [...new Set(Object.values(USES).flatMap(u => u.error || []))];
   const positions = [Object.keys(USES), [...CODES.step], statuses, errors];
@@ -113,7 +115,7 @@ test('the app counts only through trackOpen/trackUse with codes from the table',
   for (const m of src.matchAll(/trackUse\(\s*[^'()]*\? '([a-z_]+)' : '([a-z_]+)'/g)) { uses.add(m[1]); uses.add(m[2]); }
   assert.ok(uses.size >= 5, [...uses].join(' '));
   for (const u of uses) assert.ok(USES[u], u);
-  for (const st of ['shown', 'skipped', 'sent']) assert.ok(src.includes(`event('${st}')`), st);
+  for (const u of ['feedback_show', 'feedback_skip', 'feedback_send']) assert.ok(src.includes(`event('${u}')`) && USES[u], u);
   const ways = new Set([...src.matchAll(/'([a-z]+_[a-z]+)'/g)].map(m => m[1]).filter(w => /_(pick|drop|enter|auto)$/.test(w)));
   assert.ok(ways.size >= 8, [...ways].join(' '));
   for (const w of ways) assert.ok(CODES.way.includes(w), w);
@@ -156,13 +158,13 @@ test('trackOpen and trackUse: one name each, with the engine known so far or of 
   ctx.trackOpen('dir_drop', null, 'fail', 'nomedia');
   ctx.trackOpen('dir_pick', 'RPG Maker MZ', 'ok');
   ctx.trackUse('image_view');
-  ctx.trackUse('feedback_card', 'shown');
+  ctx.trackUse('feedback_show');
   ctx.trackOpen('archive_pick', 'RPG Maker VX Ace', 'fail', 'format');   // the MZ game stays on screen
   ctx.trackUse('search_run');
   ctx.trackOpen('files_pick', '', 'ok');
   ctx.trackUse('audio_play');
   ctx.trackOpen('dir_pick', null, 'cancel');
   ctx.trackUse('nothing_like_this');
-  assert.deepEqual(got, ['page-open-fail-script', 'dir_drop-open-fail-nomedia', 'dir_pick-mz-ok', 'image_view-mz-use', 'feedback_card-mz-shown',
-    'archive_pick-vxace-fail-format', 'search_run-mz-use', 'files_pick-other-ok', 'audio_play-other-use', 'dir_pick-open-cancel']);
+  assert.deepEqual(got, ['page-open-fail-script', 'dir_drop-open-fail-nomedia', 'dir_pick-mz-ok', 'image_view-mz', 'feedback_show',
+    'archive_pick-vxace-fail-format', 'search_run-mz', 'files_pick-other-ok', 'audio_play-other', 'dir_pick-open-cancel']);
 });

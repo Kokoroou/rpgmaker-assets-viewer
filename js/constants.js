@@ -143,10 +143,11 @@ function trackOpen(way, engine, status, error) {
   if (status === 'ok') gameEngine = engine || 'other';
   return typeof eventName === 'function' ? track(eventName(way, step, status, error)) : Promise.resolve();
 }
-// A feature used, the feedback card, a page error: with the engine of the game on screen
-// ('open' = no game yet). Each time it happens.
-function trackUse(use, status = 'use', error) {
-  const step = gameEngine ? engineCode(gameEngine) : 'open';
+// A feature used, a feedback card event or a page error. A feature and a page error carry the
+// engine of the game on screen ('open' = no game yet); the feedback card has no engine. Each time
+// it happens.
+function trackUse(use, status, error) {
+  const step = typeof USES !== 'undefined' && USES[use] && USES[use].step ? (gameEngine ? engineCode(gameEngine) : 'open') : '';
   return typeof eventName === 'function' ? track(eventName(use, step, status, error)) : Promise.resolve();
 }
 
