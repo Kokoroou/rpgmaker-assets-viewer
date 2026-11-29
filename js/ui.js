@@ -29,6 +29,7 @@ const EL = {
   handoffNote:      $('handoff-note'),
   handoffGo:        $('handoff-go'),
   dlFolderBtn:      $('dl-folder-btn'),
+  keyBtn:           $('key-btn'),
   dupeBtn:          $('dupe-btn'),
   lightbox:         $('lightbox'),
   lbImg:            $('lb-img'),
@@ -158,31 +159,25 @@ async function entryBytes(entry) {
 
 // Encryption key for a file. A folder may hold several games, each with its own
 // key (S.keys: game folder path → key, from its data/System.json); the deepest
-// game folder containing the path wins, S.key is the fallback.
+// game folder containing the path wins; S.key (one game, loose files, or a key the
+// user entered) is the fallback, also for a game whose System.json has no key.
 function keyFor(path) {
   let best = -1, key = S.key;
   for (const [prefix, k] of S.keys) {
-    if (prefix.length > best && path.startsWith(prefix + '/')) { best = prefix.length; key = k; }
+    if (prefix.length > best && path.startsWith(prefix + '/')) { best = prefix.length; key = k || S.key; }
   }
   return key;
 }
 
-// Game folder a derived key belongs to: everything before [www/]img|audio.
-function gameFolderOf(path) {
-  const m = /^(.*?)\/(?:www\/)?(?:img|audio)\//i.exec(path);
-  return m ? m[1] : null;
-}
-
-// Decrypt an MV/MZ buffer with the key of `path`'s game. If no key is known
-// (System.json missing), derive it from this file when it is an encrypted
-// image; the key stays in memory only.
+// Decrypt an MV/MZ buffer with the key of `path`'s game. The key comes from the
+// game's data/System.json or from the user (Enter key); it is never computed from
+// the files. Without one the file fails and the toolbar offers Enter key.
+const NO_KEY_MSG = 'No key: this game has no data/System.json here. Open the game\'s main folder, or use Enter key.';
 function decryptWithKey(buffer, path) {
-  let key = path == null ? S.key : keyFor(path);
+  const key = path == null ? S.key : keyFor(path);
   if (!key) {
-    key = deriveKeyFromPNG(buffer);
-    if (!key) throw new Error('No encryption key set');
-    const game = path == null ? null : gameFolderOf(path);
-    if (game != null) S.keys.set(game, key); else S.key = key;
+    if (!S.noKey) { S.noKey = true; if (typeof syncKeyBtn === 'function') syncKeyBtn(); }
+    throw new Error(NO_KEY_MSG);
   }
   return decryptMVMZ(buffer, key);
 }
@@ -194,9 +189,16 @@ function clearBlobCache() {
 }
 
 // ─── Key ──────────────────────────────────────────────
+// Enter key in the toolbar: shown once an encrypted file failed for want of a key.
+function syncKeyBtn() {
+  if (EL.keyBtn) EL.keyBtn.hidden = !S.noKey;
+}
+
 // A game's key turned up after its files were listed: redraw with it.
 function applyKey(key) {
   if (key) S.key = key;
+  S.noKey = false;
+  syncKeyBtn();
   clearBlobCache();
   Dupes.reset();   // encrypted files hash differently once decrypted with the right key
   Filter.reset();
@@ -544,7 +546,7 @@ async function openLightbox(idx) {
   }
   EL.lightbox.classList.add('open');
   const entry = S.files.get(S.currentMedia[idx]);
-  if (entry) track(entry.isAudio ? 'lightbox-audio' : 'lightbox-image');
+  if (entry) trackUse(entry.isAudio ? 'audio_play' : 'image_view');   // each time the viewer opens
   await loadLbEntry(idx);
 }
 
@@ -737,7 +739,7 @@ function _spriteDraw(t) {
 EL.lbSpriteOn.addEventListener('change', () => {
   cancelAnimationFrame(_spriteRaf); _spriteRaf = 0;
   if (EL.lbSpriteOn.checked && _spriteLayout) {
-    track('sprite-anim');
+    trackUse('sprite_play');
     EL.lbImg.style.display = 'none';
     EL.lbSpriteCv.style.display = 'block';
     _spriteT0 = performance.now();
@@ -1058,6 +1060,8 @@ const Loader = (() => {
   const errEl   = $('loader-error');
   const live    = $('loader-live');
   const cancel  = $('loader-cancel');
+  // The bug-report box under an error (js/report.js): MakerLens look only (lens-only markup).
+  const reportEl = $('loader-report'), reportText = $('loader-report-text'), reportCopy = $('loader-report-copy');
   const MARK = '<span class="ls-mark" aria-hidden="true">'
     + '<svg class="ls-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
     + '<svg class="ls-x" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span>';
@@ -1133,6 +1137,7 @@ const Loader = (() => {
     iconUse.setAttribute('href', look[1]);
     nameEl.textContent = name || '';
     errEl.textContent = '';
+    showReport('');
     fill.style.width = '0';
     rows.clear();          // fresh rows: nothing carries over from the last load
     setSteps(steps);
@@ -1153,10 +1158,15 @@ const Loader = (() => {
     if (prevFocus && document.contains(prevFocus)) prevFocus.focus({ preventScroll: true });
   }
 
-  function fail(message) {
+  // details(info): the report text for the box, given { step } (the label of the step that failed).
+  function fail(message, details) {
+    let step = '';
     for (const li of rows.values()) {
-      if (li.classList.contains('active')) li.className = 'loader-step error';
+      if (!li.classList.contains('active')) continue;
+      step = step || li.querySelector('.ls-label')?.textContent || '';
+      li.className = 'loader-step error';
     }
+    showReport(typeof details === 'function' ? details({ step, name: nameEl.textContent }) : '');
     root.classList.add('failed');
     titleEl.textContent = 'Could not open this game';
     errEl.textContent = message;
@@ -1167,6 +1177,20 @@ const Loader = (() => {
     document.body.removeAttribute('aria-busy');
     cancel.focus({ preventScroll: true });
   }
+
+  function showReport(text) {
+    if (!reportEl) return;
+    reportEl.hidden = !text;
+    reportEl.open = false;
+    reportText.textContent = text;
+    reportCopy.textContent = 'Copy details';
+  }
+  // Copies the box's text; where the clipboard is refused, selects it so Ctrl+C works.
+  reportCopy?.addEventListener('click', () => {
+    const selectIt = () => { const r = document.createRange(); r.selectNodeContents(reportText); getSelection().removeAllRanges(); getSelection().addRange(r); reportCopy.textContent = 'Selected: press Ctrl+C'; };
+    if (!navigator.clipboard?.writeText) return selectIt();
+    navigator.clipboard.writeText(reportText.textContent).then(() => { reportCopy.textContent = 'Copied'; }, selectIt);
+  });
 
   function requestCancel() {
     if (!active) return;
@@ -1183,7 +1207,13 @@ const Loader = (() => {
   cancel.addEventListener('click', requestCancel);
   root.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.stopPropagation(); requestCancel(); }
-    if (e.key === 'Tab') { e.preventDefault(); cancel.focus(); } // only one control: keep focus inside
+    if (e.key === 'Tab') {   // keep focus inside: Cancel alone, or with the report box after an error
+      const box = reportEl && reportEl.getClientRects().length > 0;   // shown (hidden, or lens-only on the legacy copy, is not)
+      const list = box ? [reportEl.querySelector('summary'), ...(reportEl.open ? reportEl.querySelectorAll('button, a') : []), cancel] : [cancel];
+      const i = list.indexOf(document.activeElement);
+      e.preventDefault();
+      list[(i + (e.shiftKey ? -1 : 1) + list.length) % list.length].focus();
+    }
   });
 
   return {

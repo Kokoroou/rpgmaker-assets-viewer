@@ -175,3 +175,4 @@
   .size-control { margin-left: auto; }
   #size-slider { width: 72px; }
 }
+#key-btn[hidden] { display: none; }

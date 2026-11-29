@@ -296,6 +296,20 @@
     .fp-presets { gap: 8px; margin: 8px 0 16px; }
   }
 
+  /* Bug-report box under a loader error (js/report.js): on this device only, copied by hand. */
+  #loader-report[hidden] { display: none; }
+  #loader-report { border: 1px solid var(--bd2); border-radius: var(--r); padding: 0 12px; font-size: 14px; }
+  #loader-report > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--t); }
+  #loader-report > summary:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
+  .loader-report-note { margin: 0 0 8px; font-size: 13px; color: var(--t2); }
+  #loader-report-text {
+    margin: 0 0 12px; padding: 10px 12px; max-height: 180px; overflow: auto;
+    background: var(--s2); border-radius: var(--r); font: 12px/1.5 var(--mono, ui-monospace, monospace);
+    color: var(--t); white-space: pre-wrap; overflow-wrap: anywhere; user-select: all;
+  }
+  .loader-report-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .loader-report-actions a.btn-ghost { text-decoration: none; }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; }
   }

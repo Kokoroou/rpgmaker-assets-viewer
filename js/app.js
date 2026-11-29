@@ -47,6 +47,8 @@ function commitLibrary(files, folders, key, scan = null, keys = null) {
   S.folderHandle = null;        // only a folder opened with a directory handle keeps one
   syncSwitch();
   S.keys = scan ? scan.keys : keys || new Map();
+  S.noKey = false;
+  syncKeyBtn();
   S.userNav = false;
   S.files   = files;
   S.folders = folders;
@@ -203,6 +205,15 @@ function detectFolderEngine(files) {
   return rm2k ? RM2K_ENGINE : mz ? 'RPG Maker MZ' : mv ? 'RPG Maker MV' : null;
 }
 
+// 2000 or 2003 (rm2kEdition, js/xyz.js): the shallowest RPG_RT.ldb's chunk ids, and the folder names.
+async function rm2kFromFiles(files) {
+  const rel = f => f.webkitRelativePath || f.name;
+  const ldb = files.filter(f => /^RPG_RT\.ldb$/i.test(f.name)).sort((a, b) => rel(a).split('/').length - rel(b).split('/').length)[0];
+  let bytes = null;
+  try { if (ldb) bytes = await ldb.arrayBuffer(); } catch {}
+  return rm2kEdition(bytes, files.map(rel));
+}
+
 async function loadGameFolder(allFiles) {
   Loader.step('scan', 'done', `${fmtNum(allFiles.length)} files`);
   Loader.step('detect', 'active');
@@ -220,9 +231,11 @@ async function loadGameFolder(allFiles) {
   // One System.json per game: a folder may hold several, each with its own key.
   const sysFiles = allFiles.filter(f => /\/data\/System\.json$/i.test(f.webkitRelativePath || ''));
   const keys = new Map();
+  let system = null;   // the first System.json read: tells MV from MZ (mvmzEngine)
   for (const f of sysFiles) {
     try {
       const json = JSON.parse(await f.text());
+      system = system || json;
       keys.set(f.webkitRelativePath.replace(/\/data\/System\.json$/i, ''), json.encryptionKey || '');
     } catch {}
     Loader.check();
@@ -230,44 +243,48 @@ async function loadGameFolder(allFiles) {
   const key = keys.size === 1 ? [...keys.values()][0] : '';
   const sysJson = sysFiles.length > 0;
 
-  const engine = detectFolderEngine(allFiles);
+  let engine = detectFolderEngine(allFiles) || (sysJson ? mvmzEngine(system, allFiles.map(f => f.name)) : null);
+  if (engine === RM2K_ENGINE) engine = await rm2kFromFiles(allFiles);
   const games = [...keys.values()].filter(Boolean).length;
   Loader.step('detect', 'done',
     engine || sysJson ? `${engine || 'RPG Maker MV/MZ'} · ${games > 1 ? `${games} games, ${games} keys` : key ? 'encrypted' : 'not encrypted'}`
                       : 'Unknown layout, scanning for media');
 
-  noteEngine(engine || (sysJson ? 'MV/MZ' : ''));
+  noteEngine(engine || (sysJson ? 'MV/MZ' : mvmzEngine(null, allFiles.map(f => f.name)) || ''));
   await loadMVMZFolder(allFiles, key, keys);
 }
 
 // ─── Load lifecycle ───────────────────────────────────
 // Wraps one open-folder/archive action: busy UI, loader overlay, cancel and
 // error handling. `task` opens the loader itself once it knows the name.
-// `way` is the open-* event name (js/analytics.js); the loader notes the engine with
-// noteEngine() and it is counted only once the game is open.
+// `way` is the way code of the open (OPEN.way in js/analytics.js); the loader notes the engine
+// with noteEngine() as soon as it knows it. One name goes out when the open ends (trackOpen()):
+// way, engine (or 'open' if it stopped before), ok / cancel / fail and the error kind.
 let _loading = false, _openEngine = null;
 const noteEngine = label => { _openEngine = label; };
 async function runLoad(task, way) {
   if (_loading || Loader.active) return;
   _loading = true;
   _openEngine = null;
-  if (way) track(way);
   const orig = EL.openBtn.innerHTML;
   EL.openBtn.disabled = true;
   EL.openBtn.innerHTML = '<span class="status-spinner"></span><span class="btn-label">Loading…</span>';
   try {
     await task();
     Loader.close();
-    track('open-ok');
-    track(engineEvent(_openEngine));
+    trackOpen(way, _openEngine, 'ok');
   } catch (e) {
     if (e?.name === 'AbortError') {
       Loader.close();
-      track('open-cancel');
+      trackOpen(way, _openEngine, 'cancel');
     } else {
-      track(e?.noMedia ? 'open-fail-nomedia' : 'open-fail-other');
+      trackOpen(way, _openEngine, 'fail', Report.kind(e));
       const msg = e?.message || String(e);
-      if (Loader.active) Loader.fail(msg);
+      // The box under the error: what a bug report needs, kept on this device (js/report.js).
+      if (Loader.active) Loader.fail(msg, info => Report.text({
+        tool: 'MakerLens Assets', location, way, engine: _openEngine, step: info.step, name: info.name,
+        error: e, message: msg, ua: navigator.userAgent
+      }));
       setStatus(EL.setupStatus, 'err', `✕ ${msg}`);
     }
   } finally {
@@ -286,7 +303,7 @@ function openFileList(files) {
   return runLoad(async () => {
     Loader.open({ kind: 'folder', name: folderNameOf(files), steps: FOLDER_STEPS });
     await loadGameFolder(files);
-  }, 'open-input');
+  }, 'dir_pick');
 }
 
 // Folder behind a directory handle or entry (directory picker, drag & drop).
@@ -296,7 +313,7 @@ function openFileList(files) {
 // `sources` is a list of {fs, root} to try in order (handle API, then entries).
 const LAZY_STEPS = ['detect', 'scan', 'load'];
 
-function openFolderLazy(name, sources, way = 'open-picker') {
+function openFolderLazy(name, sources, way = 'dir_pick') {
   return runLoad(async () => {
     Loader.open({ kind: 'folder', name, steps: LAZY_STEPS });
     Loader.step('detect', 'active');
@@ -326,6 +343,7 @@ function openFolderLazy(name, sources, way = 'open-picker') {
 
     const info = await detectLazy(fs, root, items);
     Loader.check();
+    noteEngine(info.engine || (info.hasSystem ? mvmzEngine(info.system) || 'MV/MZ' : ''));
     const scan = new FolderScan(fs, name);
     scan.key = info.key;
     if (info.hasSystem) scan.keys.set(info.inWww ? `${name}/www` : name, info.key);
@@ -346,43 +364,41 @@ function openFolderLazy(name, sources, way = 'open-picker') {
     } catch (e) { scan.abort(); throw e; }
     if (!scan.hasFolder) { scan.abort(); throw noMediaError(name); }
 
-    noteEngine(info.engine || (info.hasSystem ? 'MV/MZ' : ''));
+    noteEngine(info.engine || mvmzEngine(info.system, [...scan.files.keys()]) || (info.hasSystem ? 'MV/MZ' : ''));
     commitLibrary(scan.files, scan.folders, scan.key, scan);
     // An MV/MZ folder behind a handle can move to MakerLens Events without being picked again.
     if (fs === FS_HANDLE && info.hasSystem) { S.folderHandle = root; syncSwitch(); }
   }, way);
 }
 
-// Loose media files dropped without a folder (roadmap item 2). No System.json:
-// the key comes from the first encrypted image's PNG header (deriveKeyFromPNG);
-// audio then reuses it. Files that fail later show the usual per-file error.
-function openLooseFiles(files) {
+// Loose media files dropped without a folder (roadmap item 2). Encrypted MV/MZ
+// files need the game's key: from a System.json picked with them, or typed by the
+// user (openPickedFiles → askKey). Files that fail later show the usual per-file error.
+function openLooseFiles(files, key = '', way = 'files_pick') {
   return runLoad(async () => {
     Loader.open({ kind: 'files', name: `${files.length} file${files.length === 1 ? '' : 's'}`, steps: ['index'] });
     Loader.step('index', 'active', `0 / ${fmtNum(files.length)}`);
     const map = new Map(), list = [];
-    let key = '';
     for (const f of files) {
       let path = f.name;
       for (let n = 2; map.has(path); n++) path = `${n}_${f.name}`;
       const isAudio = AUDIO_EXT.test(f.name);
       map.set(path, { name: f.name, path, isAudio, isImage: !isAudio, _file: f });
       list.push(path);
-      if (!key && ENC_IMAGE_EXT.test(f.name))
-        key = deriveKeyFromPNG(await f.slice(0, 32).arrayBuffer()) || '';
       Loader.check();
     }
     Loader.progress(1, 1);
     Loader.step('index', 'done', mediaSummary(map));
+    noteEngine(mvmzEngine(null, list));
     commitLibrary(map, new Map([['__root__', list]]), key);
-  }, 'open-files');
+  }, way);
 }
 
-function openArchive(file) {
+function openArchive(file, way = 'archive_pick') {
   return runLoad(async () => {
     Loader.open({ kind: 'archive', name: file.name, steps: ARCHIVE_STEPS });
     await loadRGSSAD(file);
-  }, 'open-archive');
+  }, way);
 }
 
 // ─── Game link (js/remote.js) ─────────────────────────
@@ -392,7 +408,7 @@ function openArchive(file) {
 // the requests to the game's own site.
 const REMOTE_STEPS = ['connect', 'detect', 'index'];
 
-function openRemote(link) {
+function openRemote(link, way = 'link_enter') {
   return runLoad(async () => {
     const api = Remote.client(link);
     Loader.open({ kind: 'remote', name: api.host, steps: REMOTE_STEPS });
@@ -404,12 +420,13 @@ function openRemote(link) {
     Loader.step('detect', 'active');
     const manifest = await api.manifest();
     Loader.check();
-    let key = '';
+    let key = '', system = null;
     if (manifest.files['data/System.json'] !== undefined) {
-      key = (await api.json('data/System.json')).encryptionKey || '';
+      system = await api.json('data/System.json');
+      key = system.encryptionKey || '';
       Loader.check();
     }
-    const engine = manifest.engine ? `RPG Maker ${manifest.engine}` : 'RPG Maker MV/MZ';
+    const engine = manifest.engine ? `RPG Maker ${manifest.engine}` : mvmzEngine(system, Object.keys(manifest.files)) || 'RPG Maker MV/MZ';
     Loader.step('detect', 'done', `${engine} · ${key ? 'encrypted' : 'not encrypted'}`);
     noteEngine(engine);
 
@@ -434,7 +451,7 @@ function openRemote(link) {
     commitLibrary(files, folders, key);
     S.remoteLink = link;
     syncSwitch();
-  }, 'open-link');
+  }, way);
 }
 
 // ─── Switch to MakerLens Events ───────────────────────
@@ -447,15 +464,15 @@ function syncSwitch() {
   EL.switchGo.removeAttribute('aria-busy');
 }
 
-// Counted by name only in GoatCounter ('switch-to-events', js/analytics.js); the request gets
-// a moment to leave before the page navigates.
-const countSwitch = () => track('switch-to-events');
+// Not counted here: MakerLens Events counts the game it opens as handoff_auto (a link carries the
+// SWITCH_FLAG through sessionStorage for that, see openFromAddress()).
+const SWITCH_FLAG = 'ml-switch';
 
 EL.switchGo.addEventListener('click', async () => {
   if (S.remoteLink) {
     const to = Remote.switchURL(S.remoteLink, 'events');
     EL.switchGo.setAttribute('aria-busy', 'true');
-    await countSwitch();
+    try { sessionStorage.setItem(SWITCH_FLAG, '1'); } catch (_) {}
     location.href = to;
     return;
   }
@@ -464,7 +481,6 @@ EL.switchGo.addEventListener('click', async () => {
   EL.switchGo.setAttribute('aria-busy', 'true');
   try {
     await Handoff.send(S.folderHandle);
-    await countSwitch();
     location.href = to;
   } catch (e) {
     S.folderHandle = null;      // this browser cannot hand the folder over: stop offering it
@@ -478,7 +494,7 @@ EL.switchGo.addEventListener('click', async () => {
 async function openHandoff() {
   const handle = await Handoff.receive();
   if (!handle || _loading || Loader.active || S.files.size) return;
-  const open = () => openFolderLazy(handle.name, [{ fs: FS_HANDLE, root: handle }], 'open-handoff');
+  const open = () => openFolderLazy(handle.name, [{ fs: FS_HANDLE, root: handle }], 'handoff_auto');
   if (await Handoff.permission(handle, false) === 'granted') { open(); return; }
   EL.handoffName.textContent = handle.name;
   EL.handoff.hidden = false;
@@ -499,7 +515,10 @@ async function openHandoff() {
   const link = Remote.fromLocation(location.hash);
   if (!link) return;
   history.replaceState(null, '', location.pathname + location.search);
-  openRemote(link);
+  // Arriving through the other tool's switch: counted as handoff_auto, not as a link typed in.
+  let fromSwitch = false;
+  try { fromSwitch = sessionStorage.getItem(SWITCH_FLAG) === '1'; sessionStorage.removeItem(SWITCH_FLAG); } catch (_) {}
+  openRemote(link, fromSwitch ? 'handoff_auto' : 'link_enter');
 })();
 
 // ─── Grid activation ──────────────────────────────────
@@ -559,12 +578,13 @@ _syncThemeLabel();
 // files — misleading, since nothing is ever sent. Other browsers fall back.
 async function pickFolder() {
   if (_loading) return;
-  if (!window.showDirectoryPicker) { track('picker-unsupported'); return EL.folderInput.click(); }
+  if (!window.showDirectoryPicker) return EL.folderInput.click();   // its browser shows in the Browsers of dir_pick-*
   let dir;
   try {
     dir = await window.showDirectoryPicker({ id: 'game-folder', mode: 'read' });
   } catch (e) {
     if (e.name !== 'AbortError') EL.folderInput.click();
+    else trackOpen('dir_pick', null, 'cancel');   // the dialog was closed
     return;
   }
   await openFolderLazy(dir.name, [{ fs: FS_HANDLE, root: dir }]);
@@ -572,6 +592,7 @@ async function pickFolder() {
 
 EL.openBtn.addEventListener('click', pickFolder);
 $('open-game-btn').addEventListener('click', pickFolder);
+EL.folderInput.addEventListener('cancel', () => trackOpen('dir_pick', null, 'cancel'));
 EL.folderInput.addEventListener('change', async () => {
   const files = Array.from(EL.folderInput.files);
   EL.folderInput.value = '';
@@ -590,15 +611,84 @@ EL.rgssadInput.addEventListener('change', async () => {
 // The dialog itself lives in js/preboot.js (it works before this file has run); the three
 // ways end here: archive, single files (below) and a game link (Preboot.attach at the end).
 
-async function openPickedFiles(picked) {
+const isEncrypted = name => ENC_IMAGE_EXT.test(name) || ENC_AUDIO_EXT.test(name);
+
+// Picked or dropped files (no folder). A System.json among them gives the key;
+// encrypted files without one ask the user for it.
+async function openPickedFiles(picked, way = 'files_pick') {
   if (!picked.length) return;
   const media = picked.filter(f => MEDIA_EXT.test(f.name));
   if (!media.length) {
     setStatus(EL.setupStatus, 'err', '✕ None of these files is an image or audio file the viewer knows (.png_, .ogg_, .rpgmvp, .png, .ogg…).');
     return;
   }
-  await openLooseFiles(media);
+  const sys = picked.find(f => /^System\.json$/i.test(f.name));
+  let key = '';
+  if (sys) { try { key = parseKeyInput(JSON.parse(await sys.text()).encryptionKey) || ''; } catch {} }
+  const enc = media.find(f => isEncrypted(f.name));
+  if (enc && !key) {
+    askKey(k => keyError(enc, k), k => openLooseFiles(media, k, way));
+    return;
+  }
+  await openLooseFiles(media, key, way);
 }
+
+// ─── Key from the user ────────────────────────────────
+// MV/MZ files are decrypted only with the game's own key: its data/System.json, or
+// the key the user types here (the panel of the View another way dialog). MakerLens
+// never computes a key from the files (LEGAL.md). The key stays in memory only.
+const KEY_UI = {
+  dlg: $('alt-dialog'), panel: $('alt-key-panel'), input: $('alt-key-input'),
+  error: $('alt-key-error'), open: $('alt-key-open'), cancel: $('alt-key-cancel'),
+};
+let _askKey = null;   // { check: key → Promise<error text | ''>, done: key → void }
+
+function askKey(check, done) {
+  _askKey = { check, done };
+  $('alt-menu').hidden = true;
+  $('alt-link-panel').hidden = true;
+  $('alt-title').textContent = 'Enter the game\'s key';
+  KEY_UI.panel.hidden = false;
+  KEY_UI.error.textContent = '';
+  KEY_UI.input.value = '';
+  if (!KEY_UI.dlg.open) KEY_UI.dlg.showModal();
+  KEY_UI.input.focus();
+}
+
+// '' when `key` opens this encrypted file (its head decrypts to an image or audio
+// signature), else the reason. Only checks the key it is given.
+async function keyError(file, key) {
+  try {
+    const ok = keyOpens(await file.slice(0, 32).arrayBuffer(), key, AUDIO_EXT.test(file.name));
+    return ok === false ? 'This key does not open these files. Check that it comes from the same game.' : '';
+  } catch { return ''; }
+}
+
+async function submitKey() {
+  if (!_askKey) return;
+  const key = parseKeyInput(KEY_UI.input.value);
+  if (!key) { KEY_UI.error.textContent = 'A key has 32 letters and digits (0–9 and a–f).'; return; }
+  const ask = _askKey;
+  KEY_UI.open.disabled = true;
+  const err = await ask.check(key);
+  KEY_UI.open.disabled = false;
+  if (_askKey !== ask) return;   // closed meanwhile
+  if (err) { KEY_UI.error.textContent = err; return; }
+  _askKey = null;
+  KEY_UI.dlg.close();
+  ask.done(key);
+}
+
+KEY_UI.open.addEventListener('click', submitKey);
+KEY_UI.input.addEventListener('keydown', e => { if (e.key === 'Enter') submitKey(); });
+KEY_UI.cancel.addEventListener('click', () => KEY_UI.dlg.close());
+KEY_UI.dlg.addEventListener('close', () => { _askKey = null; KEY_UI.panel.hidden = true; KEY_UI.input.value = ''; });   // the key lives in S only
+
+// The open folder has encrypted files but no key for them (no data/System.json).
+EL.keyBtn.addEventListener('click', () => {
+  const entry = [...S.files.values()].find(e => isEncrypted(e.name) && !keyFor(e.path) && (e._file || e._resolve));
+  askKey(async k => entry ? keyError(await entryFile(entry), k) : '', k => applyKey(k));
+});
 EL.filesInput.addEventListener('change', () => {
   const picked = Array.from(EL.filesInput.files);
   EL.filesInput.value = '';
@@ -613,12 +703,20 @@ EL.lightbox.addEventListener('click', e => { if (e.target === EL.lightbox && _lb
 EL.lbDownload.addEventListener('click', () => downloadEntry(EL.lbDownload.dataset.path));
 
 // ─── Events: Search & size slider ─────────────────────
-let searchTimer;
+let searchTimer, searchCountTimer, searchCounted = '';
+// A search is counted once typing stops on a new query (compared here only, never sent).
+function countSearch() {
+  clearTimeout(searchCountTimer);
+  if (!S.query) { searchCounted = ''; return; }
+  searchCountTimer = setTimeout(() => {
+    if (S.query && S.query !== searchCounted) { searchCounted = S.query; trackUse('search_run'); }
+  }, 1500);
+}
 EL.searchBox.addEventListener('input', () => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
     S.query = EL.searchBox.value.trim();
-    if (S.query) track('search-used');      // that the box was used, never what was typed
+    countSearch();
     if (S.currentFolder) showFolder(S.currentFolder);
   }, 240);
 });
@@ -668,7 +766,7 @@ $('dl-folder-btn').addEventListener('click', downloadFolder);
 
 // ─── Events: Unique only (js/dupes.js) ────────────────
 // The toolbar button (legacy copy) and the switch in the sidebar's Duplicates row (ui.js).
-function toggleUnique() { if (!Dupes.on) track('dupes-on'); Dupes.setOn(!Dupes.on); }
+function toggleUnique() { if (!Dupes.on) trackUse('dupes_on'); Dupes.setOn(!Dupes.on); }
 EL.dupeBtn.addEventListener('click', toggleUnique);
 
 // ─── Events: Sidebar toggle ───────────────────────────
@@ -733,14 +831,14 @@ async function handleDropPairs(pairs) {
   const arch = pairs.find(p => p.entry?.isFile !== false && /\.(rgssad|rgss2a|rgss3a)$/i.test(p.entry?.name || p.file?.name || ''));
   if (arch) {
     const file = arch.file || await new Promise((res, rej) => arch.entry.file(res, rej));
-    await openArchive(file);
+    await openArchive(file, 'archive_drop');
     return;
   }
 
   // Loose media files (no folder)
   if (!pairs.some(p => p.entry?.isDirectory)) {
-    const loose = pairs.map(p => p.file).filter(f => f && MEDIA_EXT.test(f.name));
-    if (loose.length) await openLooseFiles(loose);
+    const loose = pairs.map(p => p.file).filter(Boolean);   // media, and maybe the game's System.json
+    if (loose.some(f => MEDIA_EXT.test(f.name))) await openPickedFiles(loose, 'files_drop');
     return;
   }
 
@@ -757,7 +855,7 @@ async function handleDropPairs(pairs) {
   await openFolderLazy(dirPair.entry.name, [
     { fs: FS_HANDLE, root: handlePromise.then(h => h?.kind === 'directory' ? h : null) },
     { fs: FS_ENTRY,  root: dirPair.entry },
-  ], 'open-drop');
+  ], 'dir_drop');
 }
 
 let _dragDepth = 0;

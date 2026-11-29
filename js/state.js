@@ -3,6 +3,7 @@ const S = {
   remoteLink:    null,       // { origin, token } of an open game link (memory only; js/remote.js)
   key:           '',        // fallback key (single game / loose files)
   keys:          new Map(),  // game folder path → key (several games in one folder)
+  noKey:         false,      // an encrypted file failed for want of a key: the toolbar shows Enter key
   userNav:       false,      // the user picked a folder, so auto-selection stops
   files:         new Map(),  // path → entry {name, path, isAudio, isImage, _file? | _resolve? | _getData?}
   folders:       new Map(),  // folderKey → [path]

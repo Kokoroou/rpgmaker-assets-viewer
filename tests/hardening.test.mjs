@@ -1,4 +1,4 @@
-// Key recovery, ZIP name sanitizing and malformed-archive tests. Synthetic bytes only.
+// Key input, ZIP name sanitizing and malformed-archive tests. Synthetic bytes only.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -8,7 +8,7 @@ const ctx = vm.createContext({ TextDecoder, TextEncoder });
 for (const f of ['constants.js', 'decrypt-mvmz.js', 'decrypt-rgssad.js'])
   vm.runInContext(readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8'), ctx, { filename: f });
 const js = vm.runInContext(
-  '({ RPG_HEADER, decryptMVMZ, deriveKeyFromPNG, sanitizeFileName, uniqueZipNames, parseRGSSAD })', ctx);
+  '({ RPG_HEADER, decryptMVMZ, parseKeyInput, keyOpens, sanitizeFileName, uniqueZipNames, parseRGSSAD })', ctx);
 
 const PNG16 = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52];
 const KEY = Array.from({ length: 16 }, (_, i) => (i * 17 + 5) & 0xff);
@@ -22,18 +22,37 @@ function fakeEncryptedPng(key = KEY) {
   return u.buffer;
 }
 
-// ── key recovery ──
-test('deriveKeyFromPNG recovers the key and it decrypts the file', () => {
-  const buf = fakeEncryptedPng();
-  const k = js.deriveKeyFromPNG(buf);
-  assert.equal(k, hex(KEY));
-  assert.deepEqual([...new Uint8Array(js.decryptMVMZ(buf, k))].slice(0, 16), PNG16);
+// ── key from the user (never computed from the files) ──
+test('no function computes a key from the files', () => {
+  const src = readFileSync(new URL('../js/decrypt-mvmz.js', import.meta.url), 'utf8')
+    + readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8')
+    + readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  assert.ok(!/deriveKey|PNG_PREFIX/.test(src));
 });
 
-test('deriveKeyFromPNG rejects non-encrypted, short and bad-header input', () => {
-  assert.equal(js.deriveKeyFromPNG(new ArrayBuffer(10)), null);
-  assert.equal(js.deriveKeyFromPNG(new Uint8Array(64).buffer), null);
-  assert.equal(js.deriveKeyFromPNG(null), null);
+test('parseKeyInput takes 32 hex digits, alone or in a pasted line', () => {
+  const k = hex(KEY);
+  assert.equal(js.parseKeyInput(k), k);
+  assert.equal(js.parseKeyInput(`  ${k.toUpperCase()}  `), k);
+  assert.equal(js.parseKeyInput(`"encryptionKey":"${k}",`), k);
+  assert.equal(js.parseKeyInput(k.slice(1)), null);
+  assert.equal(js.parseKeyInput(k + '0'), null, 'too long is not a key');
+  assert.equal(js.parseKeyInput(''), null);
+  assert.equal(js.parseKeyInput(null), null);
+});
+
+test('keyOpens accepts the right key and rejects a wrong one', () => {
+  const buf = fakeEncryptedPng();
+  assert.equal(js.keyOpens(buf, hex(KEY), false), true);
+  assert.equal(js.keyOpens(buf, '00'.repeat(16), false), false);
+  assert.equal(js.keyOpens(buf, hex(KEY), true), false, 'an image is not audio');
+  assert.deepEqual([...new Uint8Array(js.decryptMVMZ(buf, hex(KEY)))].slice(0, 16), PNG16);
+});
+
+test('keyOpens returns null for bytes that are not MV/MZ-encrypted', () => {
+  assert.equal(js.keyOpens(new ArrayBuffer(10), hex(KEY)), null);
+  assert.equal(js.keyOpens(new Uint8Array(64).buffer, hex(KEY)), null);
+  assert.equal(js.keyOpens(null, hex(KEY)), null);
 });
 
 // ── ZIP names ──

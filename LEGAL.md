@@ -4,11 +4,12 @@ This section exists to be explicit about what this tool does and does not do, an
 
 ## What the tool does (technically)
 
-**RPG Maker MV/MZ:** The engine stores an XOR obfuscation key in **plaintext** inside `data/System.json`, which ships with every game deployment. Encrypted files (`.rpgmvp`, `.png_`, `.rpgmvo`, `.ogg_`, etc.) have their first 16 bytes XOR-ed with the key and a 16-byte RPG Maker header prepended. This tool reads `System.json` from the user's local filesystem to obtain the key, reverses the XOR entirely inside the browser's memory, and renders the result via a temporary Blob URL.
+**RPG Maker MV/MZ:** The engine stores an XOR obfuscation key in **plaintext** inside `data/System.json`, which ships with every game deployment. Encrypted files (`.rpgmvp`, `.png_`, `.rpgmvo`, `.ogg_`, etc.) have their first 16 bytes XOR-ed with the key and a 16-byte RPG Maker header prepended. This tool reads `System.json` from the user's local filesystem to obtain the key (or, for individual files, takes the key the user types in), reverses the XOR entirely inside the browser's memory, and renders the result via a temporary Blob URL.
 
 **RPG Maker XP/VX/VX Ace:** Assets are packed into a single archive file (`.rgssad`, `.rgss2a`, `.rgss3a`). The decryption key is **embedded in the archive itself** — not distributed separately. This tool parses the archive binary, decrypts each file using the embedded key, and renders the result in-browser.
 
 In both cases, the tool:
+- **Never computes or guesses a key.** It only uses the key that ships with the game (or the archive), or one the user supplies. It does not recover keys from the encrypted files themselves.
 - **Reads only files the user explicitly selects** from their local filesystem.
 - **Never uploads, stores, or transmits any file or key to a remote server.**
 - Collects no information about which files or games are opened. The only automatic network requests are an anonymous count of page views (page path and referrer) and of a few actions by fixed name (how a game was opened and whether it worked, the engine family, which features were used), never what was opened; the only other one is feedback (rating, comment) that the user chooses to send, which never includes file or game information — see [privacy.html](https://makerlens.kokoroou.com/assets/privacy.html).

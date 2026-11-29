@@ -126,12 +126,41 @@ const ROOT_LABEL = 'Top folder';
 
 // Anonymous usage count by fixed name (js/analytics.js; no-op until it has loaded, off the
 // public site and with Do Not Track / GPC). Never pass anything built from a file or game.
-const track = name => (typeof countEvent === 'function' ? countEvent(name) : Promise.resolve());
-// Engine label ('RPG Maker VX Ace', 'RPG Maker 2000/2003'…) → the event name of its family.
-function engineEvent(label) {
+const track = name => (name && typeof countEvent === 'function' ? countEvent(name) : Promise.resolve());
+// Engine label ('RPG Maker VX Ace', 'RPG Maker 2000/2003'…) → its step code in an open name (OPEN.step, js/analytics.js).
+function engineCode(label) {
   const l = label || '';
-  return /MV\/MZ/.test(l) ? 'engine-mvmz' : /2000|2003/.test(l) ? 'engine-2k' : /VX Ace/i.test(l) ? 'engine-vxace' : /\bVX\b/.test(l) ? 'engine-vx'
-       : /\bXP\b/.test(l) ? 'engine-xp' : /\bMZ\b/.test(l) ? 'engine-mz' : /\bMV\b/.test(l) ? 'engine-mv' : 'engine-other';
+  return /MV\/MZ/.test(l) ? 'mvmz' : /2000\/2003/.test(l) ? '2k' : /\b2003\b/.test(l) ? '2003' : /\b2000\b/.test(l) ? '2000' : /VX Ace/i.test(l) ? 'vxace' : /\bVX\b/.test(l) ? 'vx'
+       : /\bXP\b/.test(l) ? 'xp' : /\bMZ\b/.test(l) ? 'mz' : /\bMV\b/.test(l) ? 'mv' : 'other';
+}
+// Counted names are built from the code table of js/analytics.js (eventName()), never by hand.
+// gameEngine: the label of the game on screen (set when an open ends with ok), for trackUse().
+let gameEngine = '';
+// The one name an open sends at its end: the way, the engine known so far (none yet: 'open'; an
+// open that worked with no label: 'other'), the status, the error kind.
+function trackOpen(way, engine, status, error) {
+  const step = engine ? engineCode(engine) : status === 'ok' ? 'other' : 'open';
+  if (status === 'ok') gameEngine = engine || 'other';
+  return typeof eventName === 'function' ? track(eventName(way, step, status, error)) : Promise.resolve();
+}
+// A feature used, a feedback card event or a page error. A feature and a page error carry the
+// engine of the game on screen ('open' = no game yet); the feedback card has no engine. Each time
+// it happens.
+function trackUse(use, status, error) {
+  const step = typeof USES !== 'undefined' && USES[use] && USES[use].step ? (gameEngine ? engineCode(gameEngine) : 'open') : '';
+  return typeof eventName === 'function' ? track(eventName(use, step, status, error)) : Promise.resolve();
+}
+
+// MV or MZ, told apart from what the loader already reads (never the files' content): MZ's
+// data/System.json has "advanced", MV's has not (MakerLens Events uses the same rule); without
+// it, the encrypted extensions (MZ: .png_ .ogg_ .m4a_, MV: .rpgmvp .rpgmvo .rpgmvm). null: unknown.
+function mvmzEngine(system, names) {
+  if (system && typeof system === 'object') return 'advanced' in system ? 'RPG Maker MZ' : 'RPG Maker MV';
+  for (const n of names || []) {
+    if (/\.(png|ogg|m4a)_$/i.test(n)) return 'RPG Maker MZ';
+    if (/\.rpgmv[pom]$/i.test(n)) return 'RPG Maker MV';
+  }
+  return null;
 }
 
 // What to say when a picked folder holds no image or audio: name it and say which folder to
