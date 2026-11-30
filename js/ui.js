@@ -111,7 +111,18 @@ function fgStart() {
 // Thumbnails of the folder on screen: requested = cards scrolled into view,
 // done = decoded or failed. Shown in the loader's status view.
 // `ends` releases cards dropped before their image decoded (folder switch).
-const Thumbs = { gen: 0, requested: 0, done: 0, ends: new Set() };
+// `waiting`: loaders of encrypted cards whose game key has not been read yet (a game nested
+// below the picked folder): they keep the skeleton, and retry() loads them again once no
+// key can come any more (a key that does come redraws the folder, applyKey()).
+const Thumbs = {
+  gen: 0, requested: 0, done: 0, ends: new Set(), waiting: new Set(),
+  retry() {
+    if (!this.waiting.size) return;
+    const loads = [...this.waiting];
+    this.waiting.clear();
+    loads.forEach(load => load());
+  },
+};
 
 // ─── URL resolution ───────────────────────────────────
 // File for a folder entry. Lazy scans (js/scan.js) give entries a `_resolve`
@@ -176,10 +187,20 @@ const NO_KEY_MSG = 'No key: this game has no data/System.json here. Open the gam
 function decryptWithKey(buffer, path) {
   const key = path == null ? S.key : keyFor(path);
   if (!key) {
-    if (!S.noKey) { S.noKey = true; if (typeof syncKeyBtn === 'function') syncKeyBtn(); }
-    throw new Error(NO_KEY_MSG);
+    const err = new Error(NO_KEY_MSG);
+    err.noKey = true;
+    // While the background scan may still find the game's System.json, nothing is missing yet:
+    // no Enter key button (Thumbs.retry() decrypts again once the scan is sure).
+    if (!keyMayCome() && !S.noKey) { S.noKey = true; if (typeof syncKeyBtn === 'function') syncKeyBtn(); }
+    throw err;
   }
   return decryptMVMZ(buffer, key);
+}
+
+// The open library's background scan can still read a game key (js/scan.js).
+function keyMayCome() {
+  const scan = typeof Bg !== 'undefined' ? Bg.scan : null;
+  return !!(scan && S.files === scan.files && scan.keyPending);
 }
 
 function clearBlobCache() {
@@ -428,6 +449,7 @@ function showFolder(key) {
   Thumbs.requested = Thumbs.done = 0;
   for (const end of Thumbs.ends) end();
   Thumbs.ends.clear();
+  Thumbs.waiting.clear();
 
   if (filtered.length === 0) {
     if (Filter.active && fr.pending) {
@@ -496,7 +518,7 @@ function makeCard(entry, idx) {
       <div class="card-name" title="${escapeHtml(entry.path)}">${safeName}</div>`;
     const wrap = card.querySelector('.card-img');
     const gen = Thumbs.gen;
-    card._load = async () => {
+    const load = card._load = async () => {
       const end = fgStart();   // until decoded: plain images are read by <img>
       Thumbs.ends.add(end);
       Thumbs.requested++;
@@ -516,7 +538,15 @@ function makeCard(entry, idx) {
         img.addEventListener('load',  () => settle(true));
         img.addEventListener('error', () => settle(false));
         wrap.appendChild(img);
-      } catch { settle(false); }
+      } catch (e) {
+        if (e?.noKey && keyMayCome() && gen === Thumbs.gen) {
+          // The key is still on its way: keep the skeleton, not an error mark.
+          end();
+          Thumbs.ends.delete(end);
+          Thumbs.requested--;
+          Thumbs.waiting.add(load);
+        } else settle(false);
+      }
       Bg.scan?.notify();
     };
     obs.observe(card);
