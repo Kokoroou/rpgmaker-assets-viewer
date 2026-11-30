@@ -338,6 +338,8 @@ function openFolderLazy(name, sources, way = 'dir_pick') {
       Loader.step('detect', 'done', `${archiveEngine(file.name)} · ${file.name}`);
       Loader.setSteps(['detect', 'read', 'table', 'index']);
       await loadRGSSAD(file);
+      // MakerLens Events reads the archive at the root of the folder too.
+      if (fs === FS_HANDLE) offerSwitch(root);
       return;
     }
 
@@ -366,9 +368,29 @@ function openFolderLazy(name, sources, way = 'dir_pick') {
 
     noteEngine(info.engine || mvmzEngine(info.system, [...scan.files.keys()]) || (info.hasSystem ? 'MV/MZ' : ''));
     commitLibrary(scan.files, scan.folders, scan.key, scan);
-    // An MV/MZ folder behind a handle can move to MakerLens Events without being picked again.
-    if (fs === FS_HANDLE && info.hasSystem) { S.folderHandle = root; syncSwitch(); }
+    // A game folder behind a handle can move to MakerLens Events without being picked again.
+    // A game nested below the picked folder is offered once the scan finds its data/System.json.
+    if (fs === FS_HANDLE) {
+      if (eventsReads(fs, items, info) || scan.keys.size) offerSwitch(root);
+      else scan.onGame = () => { if (S.files === scan.files) offerSwitch(root); };
+    }
   }, way);
+}
+
+// What MakerLens Events opens from a folder (its findDataFiles): MV/MZ data/ (or www/data/),
+// XP/VX/VX Ace Data/ or Game.ini, RPG Maker 2000/2003's RPG_RT files, an archive, or a game
+// nested below the picked folder (Events searches down to it).
+const EVENTS_DIR  = /^(data|www)$/i;
+const EVENTS_FILE = /^(game\.ini|rpg_rt\.(ldb|lmt)|.+\.(rgssad|rgss2a|rgss3a))$/i;
+function eventsReads(fs, items, info) {
+  return info.hasSystem || !!info.engine ||
+    items.some(it => (fs.isDir(it) ? EVENTS_DIR : EVENTS_FILE).test(fs.name(it)));
+}
+
+function offerSwitch(handle) {
+  if (S.folderHandle === handle) return;
+  S.folderHandle = handle;
+  syncSwitch();
 }
 
 // Loose media files dropped without a folder (roadmap item 2). Encrypted MV/MZ

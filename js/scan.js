@@ -59,6 +59,9 @@ const SLOW_DISK_MS          = 15;   // average disk time per getFile()
 const MEDIA_DIR = /^(img|audio|movies|graphics)$/i;           // children listed early too
 const FIRST_DIR = /^(www|img|audio|movies|graphics)$/i;
 const LAST_DIR  = /^(\..*|js|data|save|fonts|locales|css|node_modules|swiftshader|lib|plugins)$/i;
+// data/ holds System.json, the key of a game nested below the picked folder: listed early
+// (one small directory), so its encrypted images do not wait for the key.
+const KEY_DIR   = /^data$/i;
 // RPG Maker 2000/2003 keep them in Picture/, VX Ace / VX / XP in Graphics/Pictures (not on the legacy copy).
 const PICTURES_DIR = NEW_FEATURES ? /(^|\/)(img\/pictures|graphics\/pictures|picture)$/i : /(^|\/)img\/pictures$/i;
 const ARCHIVE_RE = /\.(rgssad|rgss2a|rgss3a)$/i;
@@ -85,11 +88,15 @@ class FolderScan {
     this.detectLabel = '';
     this.onChange = null;       // throttled UI hook
     this.onKey    = null;       // a game's key found late (game nested deeper than the root)
+    this.onGame   = null;       // a game's data/System.json found (game nested deeper than the root)
+    this._keyReads = 0;         // System.json files being read
     this._timer = 0;
   }
 
   get found() { return this.files.size; }
   get hasFolder() { return this.folders.size > 0; }
+  // A key may still turn up: directories are left to list, or a System.json is being read.
+  get keyPending() { return !this.aborted && (!this.listed || this._keyReads > 0); }
 
   start(rootItems) {
     this._addItems(rootItems, this.rootName, false);
@@ -135,7 +142,7 @@ class FolderScan {
     for (const it of items) {
       const name = fs.name(it);
       if (fs.isDir(it)) {
-        const rank = FIRST_DIR.test(name) ? 0 : LAST_DIR.test(name) ? 2 : inMedia ? 0 : 1;
+        const rank = FIRST_DIR.test(name) || KEY_DIR.test(name) ? 0 : LAST_DIR.test(name) ? 2 : inMedia ? 0 : 1;
         const job = { dir: it, path: `${dirPath}/${name}`, media: inMedia || MEDIA_DIR.test(name) };
         // img/pictures is what people open first: list it ahead of everything else.
         if (PICTURES_DIR.test(job.path)) this.queues[0].unshift(job); else this.queues[rank].push(job);
@@ -163,14 +170,19 @@ class FolderScan {
   // `game` is the folder holding data/: files under it use this key. A folder
   // with several games finds one System.json per game.
   async _readKey(item, game) {
+    this._keyReads++;
     try {
       const json = JSON.parse(await (await this.fs.file(item)).text());
       if (this.aborted) return;
+      this.onGame?.();
       const key = json.encryptionKey || '';
       if (this.keys.get(game) === key) return;   // already known from detection
       this.keys.set(game, key);
       if (key) this.onKey?.(key);
-    } catch {}
+    } catch {} finally {
+      this._keyReads--;
+      this._changed();   // thumbnails waiting for a key retry once none can come (onScanChange)
+    }
   }
 
   // ── Resolving File objects ──
@@ -331,6 +343,7 @@ function updateBgChip(scan) {
 function onScanChange(scan) {
   if (Loader.active && Loader.owner === scan) renderScanLoader(scan);
   if (Bg.scan !== scan || S.files !== scan.files) return;
+  if (!scan.keyPending) Thumbs.retry();   // no key came: those thumbnails now show their error
   updateBgChip(scan);
   EL.countBadge.textContent = S.files.size ? `${fmtNum(S.files.size)} file${S.files.size === 1 ? "" : "s"} in this game` : '';
   refreshSidebar();

@@ -88,3 +88,35 @@ test('FolderScan reads one key per game and lists img/pictures first', async () 
   assert.ok(scan.folders.has('A/www/img/pictures') && scan.folders.has('stuff/B/www/img/pictures'));
   scan.abort();
 });
+
+test('a nested game: onGame fires and keyPending holds until its System.json is read', async () => {
+  const root = dir('Outer', game('Game', keyA));
+  const scan = new js.FolderScan(fs, 'Outer');
+  let games = 0;
+  scan.onGame = () => games++;
+  assert.equal(scan.keyPending, true, 'nothing listed yet');
+  scan.start(root.kids);
+  while (!scan.listed) await new Promise(r => setTimeout(r, 5));
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(scan.keyPending, false);
+  assert.equal(games, 1);
+  assert.equal(scan.keys.get('Outer/Game/www'), keyA);
+  scan.abort();
+  assert.equal(scan.keyPending, false, 'an aborted scan finds no key');
+});
+
+test('while the scan may still find the key, a missing key is not reported (no Enter key)', () => {
+  js.S.key = '';
+  js.S.keys = new Map();
+  js.S.noKey = false;
+  const files = new Map();
+  js.S.files = files;
+  ctx.Bg = { scan: { files, keyPending: true } };
+  const err = (() => { try { js.decryptWithKey(encrypt(keyA, png), 'O/G/www/img/pictures/p.rpgmvp'); } catch (e) { return e; } })();
+  assert.equal(err?.noKey, true);
+  assert.equal(js.S.noKey, false);
+  ctx.Bg.scan.keyPending = false;
+  assert.throws(() => js.decryptWithKey(encrypt(keyA, png), 'O/G/www/img/pictures/p.rpgmvp'), /No key/);
+  assert.equal(js.S.noKey, true);
+  delete ctx.Bg;
+});
