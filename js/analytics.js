@@ -61,7 +61,8 @@ var USES = (function () {
   var u = {};
   CODES.way.forEach(function (w) { u[w] = { step: true, status: ['ok', 'fail', 'cancel'], error: CODES.error }; });
   FEATURES.forEach(function (f) { u[f] = { step: true, status: [] }; });
-  // The feedback card (js/feedback.js): shown, skipped (closed with Not now) or a star sent.
+  // The feedback card (js/feedback.js): shown (the Yes/No step), skipped (closed or slipped away
+  // before anything was sent) or sent (its first answer: a star, or a comment without one).
   // Its engine would not tell anything about a bug, so it has none.
   ['feedback_show', 'feedback_skip', 'feedback_send'].forEach(function (f) { u[f] = { step: false, status: [] }; });
   // A script error of this page (js-error before): the name only, never the message.

@@ -590,6 +590,7 @@ window.addEventListener('popstate', () => {
 });
 
 function _lbClose() {
+  const wasOpen = EL.lightbox.classList.contains('open');
   _lbSwipeEnd();
   _spriteStop();
   _preloadGen++;   // stop preloading neighbours
@@ -598,6 +599,7 @@ function _lbClose() {
   _lbReset();
   Dupes.refresh();   // a grid rebuild may have waited for the lightbox to close
   Filter.refresh();
+  if (wasOpen && typeof Feedback !== 'undefined') Feedback.noteUse();   // a main feature used (js/feedback.js)
 }
 
 function lbMove(d) {

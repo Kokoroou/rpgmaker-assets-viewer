@@ -1019,6 +1019,7 @@ async function downloadFolder() {
     setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
     if (failed.length)
       alert(`${fmtNum(items.length)} file(s) saved, ${fmtNum(failed.length)} skipped:\n\n${failureReport(failed)}`);
+    if (typeof Feedback !== 'undefined') Feedback.noteUse();   // a main feature used (js/feedback.js)
   } catch (e) {
     alert(`Download failed: ${e.message}`);
   } finally {
