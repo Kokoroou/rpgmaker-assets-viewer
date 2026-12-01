@@ -21,8 +21,8 @@
 #feedback[data-view="report"] { width: 380px; }
 
 .fb-view { display: none; }
+#feedback[data-view="ask"]    .fb-ask,
 #feedback[data-view="rate"]   .fb-rate,
-#feedback[data-view="follow"] .fb-follow,
 #feedback[data-view="report"] .fb-report,
 #feedback[data-view="thanks"] .fb-thanks { display: block; }
 #feedback[data-view="thanks"] .fb-thanks { display: flex; }
@@ -38,10 +38,23 @@
 
 .fb-title { margin: 0 32px 10px 0; font-size: 15px; font-weight: 600; line-height: 1.35; }
 .fb-done { color: var(--a); }
-#fb-follow-q { color: var(--t2); font-weight: 500; }
+#fb-rate-q .fb-done { margin-right: 4px; }
+.fb-q { margin: 12px 0 6px; font-size: 14px; color: var(--t2); font-weight: 500; }
 #feedback fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 
-/* stars: the whole row is the control; tapping one sends it */
+/* step 1: Yes / No, two equal buttons (44px: touch targets on phones too) */
+.fb-yn { display: flex; gap: 8px; }
+.fb-yn-btn {
+  flex: 1; height: 44px; border-radius: var(--r);
+  border: 1px solid var(--bd2); background: var(--s2); color: var(--t);
+  font: 600 15px var(--font); cursor: pointer;
+  transition: border-color .15s var(--ease), background .15s var(--ease);
+}
+.fb-yn-btn:hover { border-color: var(--a); background: var(--a10); }
+.fb-yn-btn:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
+.fb-yn-btn:active { transform: scale(.97); }
+
+/* stars: the whole row is the control; tapping one sends it, then they show what was sent */
 .fb-stars { display: flex; justify-content: space-between; margin: 0 -4px; }
 .fb-stars input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .fb-stars label {
@@ -52,10 +65,12 @@
 }
 .fb-stars input:focus-visible + label { outline: 2px solid var(--a); outline-offset: -2px; }
 .fb-stars label:active { transform: scale(.9); }
+.fb-stars label.on { color: var(--star); fill: var(--star); }
+.fb-stars[disabled] label { cursor: default; transform: none; }
 @media (hover: hover) {
-  .fb-stars label:hover,
-  .fb-stars label:has(~ label:hover) { color: var(--star); fill: var(--star); }
-  .fb-stars label:hover { transform: scale(1.12); }
+  .fb-stars:not([disabled]) label:hover,
+  .fb-stars:not([disabled]) label:has(~ label:hover) { color: var(--star); fill: var(--star); }
+  .fb-stars:not([disabled]) label:hover { transform: scale(1.12); }
 }
 
 /* text fields */
@@ -136,5 +151,6 @@
   .fb-send { width: 44px; height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #feedback, .fb-stars label { transition: none; }
+  #feedback, .fb-stars label, .fb-yn-btn { transition: none; }
+  .fb-yn-btn:active { transform: none; }
 }

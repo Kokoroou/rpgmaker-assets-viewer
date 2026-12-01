@@ -49,8 +49,9 @@ var CODES = {
   way: ['dir_pick', 'dir_drop', 'archive_pick', 'archive_drop', 'files_pick', 'files_drop', 'link_enter', 'handoff_auto'],
   // The engine: of the game being opened (open = stopped before it was known), or of the game on
   // screen for a feature or a page error (open = no game yet). engineCode() in constants.js;
-  // mvmz = MV or MZ not told apart, 2k = 2000 or 2003 not told apart.
-  step: ['open', 'mv', 'mz', 'mvmz', 'xp', 'vx', 'vxace', '2000', '2003', '2k', 'other'],
+  // mvmz = MV or MZ not told apart, rgss = XP, VX or VX Ace not told apart, 2k = 2000 or 2003 not
+  // told apart, other = nothing in the names tells the engine (loose .png/.ogg, a non-game folder).
+  step: ['open', 'mv', 'mz', 'mvmz', 'xp', 'vx', 'vxace', 'rgss', '2000', '2003', '2k', 'other'],
   // Only with fail: Report.KINDS (js/report.js), from the browser's error name, never the message.
   error: ['nomedia', 'permission', 'read', 'memory', 'network', 'format', 'unknown']
 };
@@ -60,7 +61,8 @@ var USES = (function () {
   var u = {};
   CODES.way.forEach(function (w) { u[w] = { step: true, status: ['ok', 'fail', 'cancel'], error: CODES.error }; });
   FEATURES.forEach(function (f) { u[f] = { step: true, status: [] }; });
-  // The feedback card (js/feedback.js): shown, skipped (closed with Not now) or a star sent.
+  // The feedback card (js/feedback.js): shown (the Yes/No step), skipped (closed or slipped away
+  // before anything was sent) or sent (its first answer: a star, or a comment without one).
   // Its engine would not tell anything about a bug, so it has none.
   ['feedback_show', 'feedback_skip', 'feedback_send'].forEach(function (f) { u[f] = { step: false, status: [] }; });
   // A script error of this page (js-error before): the name only, never the message.

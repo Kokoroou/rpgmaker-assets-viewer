@@ -130,7 +130,7 @@ const track = name => (name && typeof countEvent === 'function' ? countEvent(nam
 // Engine label ('RPG Maker VX Ace', 'RPG Maker 2000/2003'…) → its step code in an open name (OPEN.step, js/analytics.js).
 function engineCode(label) {
   const l = label || '';
-  return /MV\/MZ/.test(l) ? 'mvmz' : /2000\/2003/.test(l) ? '2k' : /\b2003\b/.test(l) ? '2003' : /\b2000\b/.test(l) ? '2000' : /VX Ace/i.test(l) ? 'vxace' : /\bVX\b/.test(l) ? 'vx'
+  return /XP\/VX/.test(l) ? 'rgss' : /MV\/MZ/.test(l) ? 'mvmz' : /2000\/2003/.test(l) ? '2k' : /\b2003\b/.test(l) ? '2003' : /\b2000\b/.test(l) ? '2000' : /VX Ace/i.test(l) ? 'vxace' : /\bVX\b/.test(l) ? 'vx'
        : /\bXP\b/.test(l) ? 'xp' : /\bMZ\b/.test(l) ? 'mz' : /\bMV\b/.test(l) ? 'mv' : 'other';
 }
 // Counted names are built from the code table of js/analytics.js (eventName()), never by hand.
@@ -161,6 +161,56 @@ function mvmzEngine(system, names) {
     if (/\.rpgmv[pom]$/i.test(n)) return 'RPG Maker MV';
   }
   return null;
+}
+
+// The engine from the names the loader has already listed (paths of files and folders, never a
+// file's content), when no System.json, RPG_RT file, core script or archive named it: an unpacked
+// XP / VX / VX Ace game or project (Data/*.rxdata|rvdata|rvdata2, Game.rxproj…, RGSS1/RGSS2 dll),
+// an inner folder of a game picked on its own (img/pictures, Graphics/Pictures, CharSet…), a game
+// nested below the picked folder, RPG Maker 2000/2003's .xyz / .lmu files. Folder names are
+// matched with their case: MV/MZ write img/ and audio/se, XP/VX/VX Ace Graphics/ and Audio/SE.
+// null: nothing tells (plain .png/.ogg in folders of their own names): really unknown.
+const RGSS_DATA   = { rxdata: 'RPG Maker XP', rxproj: 'RPG Maker XP', rvdata: 'RPG Maker VX', rvproj: 'RPG Maker VX', rvdata2: 'RPG Maker VX Ace', rvproj2: 'RPG Maker VX Ace' };
+const MVMZ_IMG    = /^(animations|battlebacks1|battlebacks2|characters|enemies|faces|parallaxes|pictures|sv_actors|sv_enemies|system|tilesets|titles1|titles2)$/;
+const MVMZ_AUDIO  = /^(bgm|bgs|me|se)$/;
+const RGSS_AUDIO  = /^(BGM|BGS|ME|SE)$/;
+const XP_GRAPHICS = /^(autotiles|fogs|gameovers|icons|panoramas|transitions|windowskins)$/i;
+const VXA_GRAPHICS = /^(battlebacks1|battlebacks2|titles1|titles2)$/i;
+const RGSS_GRAPHICS = /^(animations|battlers|characters|faces|parallaxes|pictures|system|tilesets|titles)$/i;
+const RM2K_DIR    = /^(charset|chipset|faceset|battlecharset|battleweapon|battle2|system2|backdrop)$/i;
+function layoutEngine(paths) {
+  let mvmz = false, rgss = '', rgssAny = false, rm2k = false;
+  for (const p of paths || []) {
+    const parts = String(p).split('/');
+    const name = parts[parts.length - 1];
+    const ext = /\.([a-z0-9]+)$/i.exec(name)?.[1].toLowerCase();
+    if (ext && RGSS_DATA[ext]) return RGSS_DATA[ext];   // the editor's own data: exact
+    if (/^RGSS1\w*\.dll$/i.test(name)) return 'RPG Maker XP';
+    if (/^RGSS2\w*\.dll$/i.test(name)) return 'RPG Maker VX';
+    if (/^RGSS3\w*\.dll$/i.test(name)) return 'RPG Maker VX Ace';
+    if (/^(rmmz_core\.js|.+\.rmmzsave)$/.test(name)) return 'RPG Maker MZ';
+    if (/^(rpg_core\.js|.+\.rpgsave)$/.test(name)) return 'RPG Maker MV';
+    if (ext === 'xyz' || ext === 'lmu' || /^RPG_RT\.(ldb|lmt)$/i.test(name)) rm2k = true;
+    const mv = mvmzEngine(null, [name]);
+    if (mv) return mv;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const dir = parts[i], sub = parts[i + 1];
+      if (RM2K_DIR.test(dir)) rm2k = true;
+      if ((dir === 'img' && MVMZ_IMG.test(sub)) || (dir === 'audio' && MVMZ_AUDIO.test(sub))) mvmz = true;
+      if (/^graphics$/i.test(dir)) {
+        if (XP_GRAPHICS.test(sub)) rgss = rgss && rgss !== 'RPG Maker XP' ? 'mixed' : 'RPG Maker XP';
+        else if (VXA_GRAPHICS.test(sub)) rgss = rgss && rgss !== 'RPG Maker VX Ace' ? 'mixed' : 'RPG Maker VX Ace';
+        else if (RGSS_GRAPHICS.test(sub)) rgssAny = true;
+      }
+      if (dir === 'Audio' && RGSS_AUDIO.test(sub)) rgssAny = true;
+    }
+  }
+  // Games of more than one family side by side (a folder of games): no one engine.
+  if (rm2k + mvmz + !!(rgss || rgssAny) > 1) return null;
+  if (rm2k) return 'RPG Maker 2000/2003';
+  if (rgss && rgss !== 'mixed') return rgss;
+  if (rgss || rgssAny) return 'RPG Maker XP/VX/VX Ace';
+  return mvmz ? 'RPG Maker MV/MZ' : null;
 }
 
 // What to say when a picked folder holds no image or audio: name it and say which folder to

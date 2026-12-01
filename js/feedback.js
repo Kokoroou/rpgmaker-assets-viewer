@@ -1,21 +1,26 @@
-// ─── Feedback: 1-tap star rating + bug/idea form ─────────
+// ─── Feedback: Yes/No, then stars + comment; bug/idea form ─
 // One small card (#feedback in index.html), one view at a time:
-//   rate   — asked automatically ONCE, as soon as the 2nd game is on screen
-//            (a first open says little; coming back for another one means the
-//            tool was useful). Tapping a star SENDS the rating: 1 tap, done.
+//   ask    — asked automatically ONCE, from the 2nd game on, and only after the
+//            person has USED the tool on that game (USE_AT uses of a main
+//            feature: the viewer closed, a ZIP downloaded; noteUse()), at that
+//            pause, not while the game is still loading. One tap: "Did MakerLens
+//            show you what you were looking for?" Yes / No. The answer is NOT
+//            sent: it stays in this tab and only picks the questions of step 2.
 //            Non-modal, never blocks the grid or the picker; ignored for
 //            IDLE_MS it slips away (counts as "not now"). Not shown with Do Not
 //            Track / Global Privacy Control, on local copies, or when
 //            localStorage is unavailable.
-//   follow — right after the star: an optional one-line comment, Enter sends
-//            it (as kind 'idea' carrying the same stars, plus the signed `ref`
-//            the inbox returned for the star, so both become ONE entry and the
-//            rating is not counted twice). Ignored, it closes by itself.
+//   rate   — right after Yes/No: the stars and an optional one-line comment, its
+//            question picked by the answer (ASKS). Tapping a star SENDS the
+//            rating; Enter sends the comment (as kind 'idea' carrying the same
+//            stars, plus the signed `ref` the inbox returned for the star, so
+//            both become ONE entry and the rating is not counted twice; without
+//            a star, an idea with no rating). Ignored, it closes by itself.
 //   report — from About ("Report a bug or idea"): Bug / Idea + message.
 //   thanks — short confirmation, closes by itself.
 //
 // Touch points (taps, not counting typing):
-//   rate 1 · rate + comment 1 + Enter · dismiss 1 (or none: it slips away)
+//   yes/no + star 2 · + comment Enter · dismiss 1 (or none: it slips away)
 //   bug report from About 2 + Send (browser chip and type are preset)
 //
 // Remembered in localStorage['feedback'], never sent anywhere:
@@ -34,12 +39,18 @@
 const Feedback = (() => {
   const ENDPOINT  = 'https://feedback.kokoroou.workers.dev/api/submit';
   const STORE_KEY = 'feedback';
-  const ASK_AT    = 2;   // ask on the 2nd successful open
+  const ASK_AT    = 2;   // ask from the 2nd successful open…
+  const USE_AT    = 2;   // …once a main feature has been used twice on that game
   const SKIP_GAP  = 5;   // "Not now" → ask again 5 opens later…
   const MAX_SKIPS = 2;   // …and never after the 2nd "Not now"
   const MAX_LEN   = 1000;
   const IDLE_MS   = 45000;   // untouched prompt slips away
-  const FOLLOW_MS = 20000;   // untouched comment box closes
+  const FOLLOW_MS = 20000;   // untouched comment box closes once a star is sent
+  // Step 2 after Yes / No: the title over the stars and the comment's question.
+  const ASKS = {
+    yes: { rate: 'Glad to hear it! How would you rate MakerLens?', follow: 'What do you like most, or what is missing?' },
+    no:  { rate: 'Sorry about that. How would you rate MakerLens?', follow: 'What were you looking for, and what went wrong?' },
+  };
 
   const publicSite = SITE.isPublic;   // js/site.js
   const forced     = new URLSearchParams(location.search).has('feedback'); // test the prompt anywhere
@@ -82,16 +93,38 @@ const Feedback = (() => {
 
   // ── UI state ──
   let view = null, rating = 0, ratingRef = '', sending = false, showTimer = 0, idleTimer = 0, touched = false;
+  let armed = false, uses = 0;   // this game: may ask (noteOpen), main features used (noteUse)
+  const stars = card.querySelector('.fb-stars');
+
+  // Untouched, a card slips away: before anything is sent it counts as "not now".
+  function idle(ms) {
+    clearTimeout(idleTimer);
+    touched = false;
+    idleTimer = setTimeout(() => { if (!touched && !note.value) (rating ? close() : dismiss()); }, ms);
+  }
 
   function setView(v) {
     view = v;
     card.dataset.view = v;
+    card.setAttribute('aria-labelledby', v === 'rate' ? 'fb-rate-q' : v === 'report' ? 'fb-report-title' : 'fb-title');
     errEl.textContent = '';
     clearTimeout(idleTimer);
     touched = false;
-    if (v === 'rate') idleTimer = setTimeout(() => { if (!touched) dismiss(); }, IDLE_MS);
-    if (v === 'follow') idleTimer = setTimeout(() => { if (!touched && !note.value) close(); }, FOLLOW_MS);
+    if (v === 'ask' || v === 'rate') idle(IDLE_MS);
     if (v === 'thanks') idleTimer = setTimeout(close, 1600);
+  }
+
+  // Yes / No → step 2. The answer only picks the questions; it is never sent.
+  function answer(a) {
+    const q = ASKS[a] || ASKS.yes;
+    $f('fb-rate-q').textContent = q.rate;
+    $f('fb-follow-q').textContent = q.follow;
+    setView('rate');
+  }
+
+  function showStars(n) {
+    card.querySelectorAll('.fb-stars label').forEach((l, i) => l.classList.toggle('on', i < n));
+    stars.disabled = n > 0;
   }
 
   function open(v) {
@@ -99,6 +132,7 @@ const Feedback = (() => {
     card.querySelectorAll('input[name="fb-rating"]').forEach(r => { r.checked = false; });
     rating = 0;
     ratingRef = '';
+    showStars(0);
     note.style.height = '';
     noteSend.disabled = sendBtn.disabled = true;
     env.setAttribute('aria-pressed', 'true');
@@ -123,14 +157,25 @@ const Feedback = (() => {
   }
 
   // ── automatic prompt ──
-  // Called by commitLibrary() each time a game is on screen.
+  // Called by commitLibrary() each time a game is on screen: counts the open and arms the
+  // card for this game; it shows only after noteUse().
   function noteOpen(hasMedia) {
+    armed = false;
+    uses = 0;
+    clearTimeout(showTimer);
     if (!hasMedia || (!publicSite && !forced) || (noTrack && !forced)) return;
     const s = load();
     if (!s) return;                       // cannot remember the answer → never ask
     s.opens = Math.min((s.opens || 0) + 1, 999);
     if (!save(s)) return;
-    if (forced || (!s.done && s.skips < MAX_SKIPS && s.opens >= s.nextAt)) scheduleShow();
+    armed = forced || (!s.done && s.skips < MAX_SKIPS && s.opens >= s.nextAt);
+  }
+
+  // A main feature has just been used (the viewer closed, a ZIP downloaded): ask at that pause.
+  function noteUse() {
+    if (!armed || ++uses < (forced ? 1 : USE_AT)) return;
+    armed = false;
+    scheduleShow();
   }
 
   // Shortly after the grid appears, and only when nothing else is in front.
@@ -144,7 +189,7 @@ const Feedback = (() => {
     const tryShow = () => {
       if (!card.hidden) return;
       if (busy()) { if (++tries < 120) showTimer = setTimeout(tryShow, 1000); return; }
-      open('rate');
+      open('ask');
       event('feedback_show');
     };
     showTimer = setTimeout(tryShow, 1500);
@@ -152,7 +197,7 @@ const Feedback = (() => {
 
   function dismiss() {
     if (sending) return;
-    if (view === 'rate') {
+    if (view === 'ask' || (view === 'rate' && !rating)) {   // nothing sent yet: "not now"
       const s = load();
       if (s && !s.done) { s.skips = (s.skips || 0) + 1; s.nextAt = s.opens + SKIP_GAP; save(s); }
       event('feedback_skip');
@@ -205,26 +250,34 @@ const Feedback = (() => {
     }
   }
 
-  // Star tapped → the rating is sent right away.
+  // The first thing the card sends (a star, or a comment without one): never asked again.
+  function sent() {
+    const s = load();
+    if (s && !s.done) { s.done = true; save(s); event('feedback_send'); }
+  }
+
+  // Star tapped → the rating is sent right away; the comment box stays for a few words.
   async function rate(n) {
+    if (rating) return;
     rating = n;
     const ok = await run(async () => {
       const r = await post({ kind: 'rating', rating: n, comment: '' });
       ratingRef = typeof r?.ref === 'string' ? r.ref : '';
-    }, card.querySelector('.fb-stars'));
-    if (!ok) { card.querySelectorAll('input[name="fb-rating"]').forEach(r => { r.checked = false; }); return; }
-    const s = load();
-    if (s) { s.done = true; save(s); }
-    event('feedback_send');
-    $f('fb-follow-q').textContent = n <= 3 ? 'What went wrong?' : n === 4 ? 'What would make it 5?' : 'What do you like most?';
-    setView('follow');
+    }, stars);
+    if (!ok) { rating = 0; card.querySelectorAll('input[name="fb-rating"]').forEach(r => { r.checked = false; }); return; }
+    sent();
+    showStars(n);
+    const q = $f('fb-rate-q');
+    q.textContent = ' Rating sent.';
+    q.insertAdjacentHTML('afterbegin', '<span class="fb-done">Thanks!</span>');
+    idle(FOLLOW_MS);
   }
 
   async function sendNote() {
     const text = note.value.trim();
     if (!text) return;
-    const ok = await run(() => post({ kind: 'idea', rating, comment: text.slice(0, MAX_LEN), ...(ratingRef && { ref: ratingRef }) }), card.querySelector('.fb-follow'));
-    if (ok) { $f('fb-thanks-text').textContent = 'Thanks!'; setView('thanks'); }
+    const ok = await run(() => post({ kind: 'idea', rating: rating || null, comment: text.slice(0, MAX_LEN), ...(ratingRef && { ref: ratingRef }) }), card.querySelector('.fb-follow'));
+    if (ok) { sent(); $f('fb-thanks-text').textContent = 'Thanks!'; setView('thanks'); }
   }
 
   async function sendReport() {
@@ -238,6 +291,7 @@ const Feedback = (() => {
   }
 
   // ── events ──
+  card.querySelectorAll('.fb-yn-btn').forEach(b => b.addEventListener('click', () => answer(b.dataset.answer)));
   card.querySelectorAll('input[name="fb-rating"]').forEach(r =>
     r.addEventListener('change', () => { if (r.checked) rate(+r.value); }));
 
@@ -268,5 +322,5 @@ const Feedback = (() => {
     setTimeout(() => msg.focus(), 50);
   });
 
-  return { noteOpen, open };
+  return { noteOpen, noteUse, open };
 })();
