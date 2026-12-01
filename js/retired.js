@@ -26,6 +26,17 @@
     return { assets: '/assets/', events: '/events/' };
   }
 
+  // The published index/faq/privacy pages carry a canonical (scripts/assemble-retired.sh): go to
+  // the same page on the new home at once, keeping the query and the #hash (a game link's token
+  // stays in the # part). This runs before the <meta http-equiv="refresh"> that follows this
+  // script, which would drop them. 404.html has no canonical: it stays on the notice.
+  if (document.querySelector('link[rel="canonical"]')) {
+    try {
+      location.replace(HOME + targets(location.pathname).assets + location.search + location.hash);
+      return;
+    } catch (e) { /* blocked: the meta refresh, then the notice, take over */ }
+  }
+
   function theme() {
     var btn = document.querySelector('[data-lens-theme]');
     if (!btn) return;
