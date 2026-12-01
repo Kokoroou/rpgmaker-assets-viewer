@@ -6,8 +6,10 @@
 # The public home is https://makerlens.kokoroou.com/assets/ (built by the Kokoroou/makerlens
 # repo). The GitHub Pages copy was retired on 30 November 2026: it now publishes only the
 # retirement notice (retired.html, via scripts/assemble-retired.sh) as every page and as the
-# 404 page, with one way to MakerLens Assets and one to MakerLens Events (path, query and
-# #hash kept, so old game links still open).
+# 404 page. index/faq/privacy redirect at once to the same page on the new home (canonical,
+# instant meta refresh, and js/retired.js keeping the query and #hash, so old game links still
+# open and the ranking moves over); the 404 page keeps noindex and shows only the notice, with
+# one way to MakerLens Assets and one to MakerLens Events.
 #
 # One-time setup: Settings → Pages → Build and deployment → Source: "GitHub Actions"
 # (instead of "Deploy from a branch"); until then the deploy job fails and the site
