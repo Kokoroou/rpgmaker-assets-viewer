@@ -184,7 +184,7 @@
   #lb-name { font-size: 15px; }
 
   /* ── Loader / feedback share the dressed buttons; titles in serif ── */
-  #fb-title, #loader h2 { font-family: var(--serif); }
+  #fb-title, #fb-rate-q, #loader h2 { font-family: var(--serif); }
 
   .lens-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 
