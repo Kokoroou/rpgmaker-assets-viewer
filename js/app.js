@@ -250,7 +250,8 @@ async function loadGameFolder(allFiles) {
     engine || sysJson ? `${engine || 'RPG Maker MV/MZ'} · ${games > 1 ? `${games} games, ${games} keys` : key ? 'encrypted' : 'not encrypted'}`
                       : 'Unknown layout, scanning for media');
 
-  noteEngine(engine || (sysJson ? 'MV/MZ' : mvmzEngine(null, allFiles.map(f => f.name)) || ''));
+  const names = allFiles.map(f => f.webkitRelativePath || f.name);
+  noteEngine(engine || (sysJson ? 'MV/MZ' : mvmzEngine(null, names) || layoutEngine(names) || ''));
   await loadMVMZFolder(allFiles, key, keys);
 }
 
@@ -366,7 +367,10 @@ function openFolderLazy(name, sources, way = 'dir_pick') {
     } catch (e) { scan.abort(); throw e; }
     if (!scan.hasFolder) { scan.abort(); throw noMediaError(name); }
 
-    noteEngine(info.engine || mvmzEngine(info.system, [...scan.files.keys()]) || (info.hasSystem ? 'MV/MZ' : ''));
+    // Not named at the root: what the scan listed so far (an inner folder, a nested game, see
+    // layoutEngine); a nested game's data/System.json already read says MV/MZ.
+    noteEngine(info.engine || mvmzEngine(info.system, [...scan.files.keys()]) || (info.hasSystem ? 'MV/MZ' : '')
+      || layoutEngine([...scan.layout, ...scan.files.keys()]) || (scan.keys.size ? 'MV/MZ' : ''));
     commitLibrary(scan.files, scan.folders, scan.key, scan);
     // A game folder behind a handle can move to MakerLens Events without being picked again.
     // A game nested below the picked folder is offered once the scan finds its data/System.json.
@@ -396,7 +400,7 @@ function offerSwitch(handle) {
 // Loose media files dropped without a folder (roadmap item 2). Encrypted MV/MZ
 // files need the game's key: from a System.json picked with them, or typed by the
 // user (openPickedFiles → askKey). Files that fail later show the usual per-file error.
-function openLooseFiles(files, key = '', way = 'files_pick') {
+function openLooseFiles(files, key = '', way = 'files_pick', system = null) {
   return runLoad(async () => {
     Loader.open({ kind: 'files', name: `${files.length} file${files.length === 1 ? '' : 's'}`, steps: ['index'] });
     Loader.step('index', 'active', `0 / ${fmtNum(files.length)}`);
@@ -411,7 +415,7 @@ function openLooseFiles(files, key = '', way = 'files_pick') {
     }
     Loader.progress(1, 1);
     Loader.step('index', 'done', mediaSummary(map));
-    noteEngine(mvmzEngine(null, list));
+    noteEngine(mvmzEngine(system, list) || layoutEngine(list) || (system ? 'MV/MZ' : ''));
     commitLibrary(map, new Map([['__root__', list]]), key);
   }, way);
 }
@@ -645,14 +649,14 @@ async function openPickedFiles(picked, way = 'files_pick') {
     return;
   }
   const sys = picked.find(f => /^System\.json$/i.test(f.name));
-  let key = '';
-  if (sys) { try { key = parseKeyInput(JSON.parse(await sys.text()).encryptionKey) || ''; } catch {} }
+  let key = '', system = null;   // System.json picked with the files: the key, and MV or MZ (mvmzEngine)
+  if (sys) { try { system = JSON.parse(await sys.text()); key = parseKeyInput(system.encryptionKey) || ''; } catch {} }
   const enc = media.find(f => isEncrypted(f.name));
   if (enc && !key) {
-    askKey(k => keyError(enc, k), k => openLooseFiles(media, k, way));
+    askKey(k => keyError(enc, k), k => openLooseFiles(media, k, way, system));
     return;
   }
-  await openLooseFiles(media, key, way);
+  await openLooseFiles(media, key, way, system);
 }
 
 // ─── Key from the user ────────────────────────────────

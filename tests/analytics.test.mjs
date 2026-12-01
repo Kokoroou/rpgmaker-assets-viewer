@@ -139,7 +139,7 @@ test('engineCode maps engine labels to the step codes of the table', () => {
   vm.runInContext(readFileSync(new URL('../js/constants.js', import.meta.url), 'utf8') + '\nthis.engineCode = engineCode;', ctx);
   const cases = {
     'RPG Maker MZ': 'mz', 'RPG Maker MV': 'mv', 'MV/MZ': 'mvmz', 'RPG Maker MV/MZ': 'mvmz',
-    'RPG Maker XP': 'xp', 'RPG Maker VX': 'vx', 'RPG Maker VX Ace': 'vxace',
+    'RPG Maker XP': 'xp', 'RPG Maker VX': 'vx', 'RPG Maker VX Ace': 'vxace', 'RPG Maker XP/VX/VX Ace': 'rgss',
     'RPG Maker 2000/2003': '2k', 'RPG Maker 2000': '2000', 'RPG Maker 2003': '2003', 'RGSSAD archive': 'other', '': 'other', null: 'other',
   };
   for (const [label, want] of Object.entries(cases)) {
@@ -167,4 +167,41 @@ test('trackOpen and trackUse: one name each, with the engine known so far or of 
   ctx.trackUse('nothing_like_this');
   assert.deepEqual(got, ['page-open-fail-script', 'dir_drop-open-fail-nomedia', 'dir_pick-mz-ok', 'image_view-mz', 'feedback_show',
     'archive_pick-vxace-fail-format', 'search_run-mz', 'files_pick-other-ok', 'audio_play-other', 'dir_pick-open-cancel']);
+});
+
+test('layoutEngine names the engine from listed names only, and leaves plain media unknown', () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(readFileSync(new URL('../js/constants.js', import.meta.url), 'utf8') + '\nthis.layoutEngine = layoutEngine; this.engineCode = engineCode;', ctx);
+  const code = paths => ctx.engineCode(ctx.layoutEngine(paths));
+  // Unpacked XP / VX / VX Ace games and projects: their Data/ files, project file or RGSS dll.
+  assert.equal(code(['Game/Data/Map001.rvdata2', 'Game/Graphics/Pictures/a.png']), 'vxace');
+  assert.equal(code(['Game/Data/Map001.rvdata']), 'vx');
+  assert.equal(code(['Game/Data/Scripts.rxdata']), 'xp');
+  assert.equal(code(['Project/Game.rvproj2']), 'vxace');
+  assert.equal(code(['Game/RGSS102E.dll']), 'xp');
+  assert.equal(code(['Game/System/RGSS301.dll']), 'vxace');
+  // Graphics/ picked or kept without Data/: its folders, else XP, VX or VX Ace together.
+  assert.equal(code(['Graphics/Windowskins/w.png', 'Graphics/Pictures/a.png']), 'xp');
+  assert.equal(code(['Graphics/Battlebacks1/b.png']), 'vxace');
+  assert.equal(code(['Graphics/Pictures/a.png']), 'rgss');
+  assert.equal(code(['Game/Audio/BGM/x.ogg']), 'rgss');
+  // MV/MZ inner folders, nested games, saves and core scripts.
+  assert.equal(code(['img/pictures/a.png']), 'mvmz');
+  assert.equal(code(['Games/My Game/www/img/characters/a.png']), 'mvmz');
+  assert.equal(code(['Game/audio/se/a.ogg']), 'mvmz');
+  assert.equal(code(['Game/img/pictures/a.png_']), 'mz');
+  assert.equal(code(['www/img/pictures/a.rpgmvp']), 'mv');
+  assert.equal(code(['Game/js/rmmz_core.js']), 'mz');
+  assert.equal(code(['save/file1.rpgsave']), 'mv');
+  // RPG Maker 2000/2003: .xyz images, map units, its own folder names.
+  assert.equal(code(['Picture/a.xyz']), '2k');
+  assert.equal(code(['Game/CharSet/hero.png']), '2k');
+  assert.equal(code(['Game/Map0001.lmu']), '2k');
+  // Nothing tells: plain media in folders of their own names, or games of two families side by side.
+  assert.equal(ctx.layoutEngine(['shots/a.png', 'b.ogg']), null);
+  assert.equal(ctx.layoutEngine(['pictures/a.png']), null);
+  assert.equal(ctx.layoutEngine(['a.png', 'Images/System/b.png', 'Music/bgm/c.ogg']), null);
+  assert.equal(ctx.layoutEngine(['All/A/img/pictures/a.png', 'All/B/Graphics/Pictures/b.png']), null);
+  assert.equal(ctx.layoutEngine([]), null);
+  assert.equal(ctx.layoutEngine(null), null);
 });

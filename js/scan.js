@@ -65,6 +65,8 @@ const KEY_DIR   = /^data$/i;
 // RPG Maker 2000/2003 keep them in Picture/, VX Ace / VX / XP in Graphics/Pictures (not on the legacy copy).
 const PICTURES_DIR = NEW_FEATURES ? /(^|\/)(img\/pictures|graphics\/pictures|picture)$/i : /(^|\/)img\/pictures$/i;
 const ARCHIVE_RE = /\.(rgssad|rgss2a|rgss3a)$/i;
+// Files that name the engine by their name alone (layoutEngine, constants.js): never read.
+const ENGINE_MARK = /(\.(rxdata|rvdata2?|rxproj|rvproj2?|lmu|rmmzsave|rpgsave)|^RGSS\w*\.dll|^RPG_RT\.(ldb|lmt)|^(rmmz_core|rpg_core)\.js)$/i;
 
 class FolderScan {
   constructor(fs, rootName) {
@@ -85,6 +87,8 @@ class FolderScan {
     this.aborted = false;
     this.key = '';              // key of a game at the root (fallback)
     this.keys = new Map();      // game folder path → key, one per System.json found
+    this.layout = [];           // folder paths and engine-naming file names listed (layoutEngine)
+    this._marks = new Set();    // one engine-naming file per extension is enough
     this.detectLabel = '';
     this.onChange = null;       // throttled UI hook
     this.onKey    = null;       // a game's key found late (game nested deeper than the root)
@@ -144,6 +148,7 @@ class FolderScan {
       if (fs.isDir(it)) {
         const rank = FIRST_DIR.test(name) || KEY_DIR.test(name) ? 0 : LAST_DIR.test(name) ? 2 : inMedia ? 0 : 1;
         const job = { dir: it, path: `${dirPath}/${name}`, media: inMedia || MEDIA_DIR.test(name) };
+        this.layout.push(job.path);
         // img/pictures is what people open first: list it ahead of everything else.
         if (PICTURES_DIR.test(job.path)) this.queues[0].unshift(job); else this.queues[rank].push(job);
       } else if (MEDIA_EXT.test(name)) {
@@ -154,6 +159,9 @@ class FolderScan {
         added.push(entry);
       } else if (name === 'System.json' && /^data$/i.test(rel[rel.length - 1] || '')) {
         this._readKey(it, dirPath.slice(0, dirPath.lastIndexOf('/')));
+      } else if (ENGINE_MARK.test(name)) {
+        const mark = name.slice(name.lastIndexOf('.')).toLowerCase();
+        if (!this._marks.has(mark)) { this._marks.add(mark); this.layout.push(`${dirPath}/${name}`); }
       }
     }
     if (added.length) {
@@ -286,6 +294,14 @@ async function detectLazy(fs, root, rootItems) {
   }
   // system: the parsed System.json, kept only to tell MV from MZ (mvmzEngine, constants.js).
   if (!engine && system) engine = mvmzEngine(system);
+  // No System.json: an unpacked XP / VX / VX Ace game or project names itself by its Data/ files
+  // (Map001.rvdata2…) or its project file; only the names are looked at (layoutEngine).
+  if (!engine && !sys) {
+    const names = rootItems.map(it => fs.name(it));
+    const data = rootItems.find(it => fs.isDir(it) && /^data$/i.test(fs.name(it)));
+    if (data) { try { for (const it of await fs.list(data)) names.push(`Data/${fs.name(it)}`); } catch {} }
+    engine = layoutEngine(names);
+  }
   return { engine, key, system, hasSystem: !!sys, inWww: base === www && !!www };
 }
 
