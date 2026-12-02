@@ -8,7 +8,7 @@
 # retirement notice (retired.html, via scripts/assemble-retired.sh) as every page and as the
 # 404 page. index/faq/privacy redirect at once to the same page on the new home (canonical,
 # instant meta refresh, and js/retired.js keeping the query and #hash, so old game links still
-# open and the ranking moves over); the 404 page keeps noindex and shows only the notice, with
+# open and the ranking moves over); the 404 page shows only the notice (no page carries noindex), with
 # one way to MakerLens Assets and one to MakerLens Events.
 #
 # One-time setup: Settings → Pages → Build and deployment → Source: "GitHub Actions"
