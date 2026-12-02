@@ -159,8 +159,6 @@
   .about-logo { font-family: var(--serif); letter-spacing: -.02em; }
   .about-logo > span > span { font-style: italic; }
   .about-section-title { font: 700 12px var(--mono); text-transform: none; letter-spacing: .04em; }
-  .about-formats { font-size: 14px; }
-  .about-formats td:last-child { font-size: 13px; }
   .about-list code { font-size: 13px; }
   .note-row { font-size: 14px; }
   .modal-close { width: 44px; height: 44px; }
@@ -176,7 +174,6 @@
   .fp-presets { margin: 4px 0 16px; }
   .fp-chip[aria-pressed="true"] { border-color: var(--a); background: var(--a10); color: var(--t); }
   .btn-sm, .fp-head .btn-sm { font-size: 14px; }
-  .about-formats th { font-size: 14px; }
   .fp-unit { font-size: 14px; }
 
   /* ── Lightbox: stays dark; sizes only ── */
