@@ -422,13 +422,15 @@
 
 .about-keys {
   display: grid;
-  grid-template-columns: fit-content(45%) 1fr;
+  grid-template-columns: fit-content(55%) 1fr;
   gap: 8px 14px;
   align-items: baseline;
   font-size: 14px;
   color: var(--t2);
 }
 .about-keys dt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; color: var(--t3); }
+.about-keys .k-or { font-size: 12px; color: var(--t3); padding: 0 2px; }
+.about-keys .k-combo { display: inline-flex; align-items: baseline; gap: 2px; white-space: nowrap; color: var(--t2); }
 .about-keys dd { margin: 0; }
 .about-keys-title { margin: 14px 0 8px; font-size: 13px; font-weight: 600; color: var(--t); }
 .about-keys kbd {
