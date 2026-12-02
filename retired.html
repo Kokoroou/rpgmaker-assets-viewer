@@ -6,14 +6,15 @@
 <!-- The page that replaces the legacy GitHub Pages copy (kokoroou.github.io/rpgmaker-assets-viewer/)
      once it is retired: scripts/assemble-retired.sh publishes it there as index.html, faq.html,
      privacy.html and 404.html. Self-contained (no request leaves github.io): no analytics, no feedback.
-     The robots line below is for 404.html; for the three pages the script swaps it for a canonical to
-     the same page on the new home and adds an instant meta refresh after js/retired.js. -->
+     The script swaps the retired:head marker below for a canonical to the same page on the new home
+     (and adds an instant meta refresh after js/retired.js) on the three pages, and drops it from
+     404.html. No robots meta: the pages stay indexable (GitHub Pages sends 404.html with status 404). -->
 <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Retired — MakerLens Assets Moved to a New Home | MakerLens</title>
 <meta name="description" content="The GitHub Pages copy of MakerLens Assets is retired. Open MakerLens Assets or MakerLens Events at makerlens.kokoroou.com: free, in your browser, files never uploaded.">
-<meta name="robots" content="noindex, follow">
+<!-- retired:head -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MakerLens">
 <meta property="og:title" content="Retired — MakerLens Assets Moved to a New Home | MakerLens">
