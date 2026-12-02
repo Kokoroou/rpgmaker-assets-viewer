@@ -8,6 +8,8 @@
 #  - an instant <meta http-equiv="refresh"> to that page (Google treats it like a permanent redirect),
 #    placed AFTER js/retired.js, which redirects first and keeps the query and the #hash (game links
 #    carry #game=…&t=…; a meta refresh would drop them);
+#  - the title and description of the live page it stands for (scripts/retired-meta.mjs), so the old
+#    address still shows in search results like the working tool, and the redirect happens on the click;
 #  - the notice with its two cards stays as the fallback when a browser blocks the redirect.
 # 404.html drops the marker: no canonical and no redirect, the notice only (GitHub Pages serves it
 # with status 404, so it needs no robots meta). No page carries noindex: Bing flags it.
@@ -39,6 +41,8 @@ while read -r page assets events; do
       -e "s|id=\"go-assets\" href=\"$HOME_URL/assets/\"|id=\"go-assets\" href=\"$url\"|" \
       -e "s|id=\"go-events\" href=\"$HOME_URL/events/\"|id=\"go-events\" href=\"$HOME_URL$events\"|" \
       retired.html > "$out/$page"
+  node scripts/retired-meta.mjs "$page" "$out/$page"
+  grep -qF "<title>$(grep -o '<title>[^<]*' "$page" | cut -c8-)</title>" "$out/$page"
   grep -qF "<link rel=\"canonical\" href=\"$url\">" "$out/$page"
   grep -qF "<meta http-equiv=\"refresh\" content=\"0; url=$url\">" "$out/$page"
   none 'noindex' "$out/$page"
