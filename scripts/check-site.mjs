@@ -8,7 +8,9 @@
 //      index.html only, the feedback Worker (connect-src);
 //   4. local src/href targets exist;
 //   5. JSON-LD blocks are valid JSON, and the FAQ's FAQPage entries match the
-//      visible questions and answers.
+//      visible questions and answers;
+//   6. no stylesheet uses @import (each import is one more round trip before the
+//      first paint: pages link every css/ file themselves).
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -103,6 +105,11 @@ for (const page of PAGES) {
       else if (e.a !== v.a) fail(page, `FAQ answer to "${e.q}" differs between JSON-LD and the page`);
     });
   }
+}
+
+// 6. No CSS @import: the pages link each stylesheet, so the browser fetches them all at once.
+for (const f of readdirSync(join(root, 'css')).filter(f => f.endsWith('.css'))) {
+  if (/@import\b/.test(readFileSync(join(root, 'css', f), 'utf8'))) fail(`css/${f}`, 'uses @import: link the file from the page instead');
 }
 
 if (errors.length) {
