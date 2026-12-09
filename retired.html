@@ -6,14 +6,15 @@
 <!-- The page that replaces the legacy GitHub Pages copy (kokoroou.github.io/rpgmaker-assets-viewer/)
      once it is retired: scripts/assemble-retired.sh publishes it there as index.html, faq.html,
      privacy.html and 404.html. Self-contained (no request leaves github.io): no analytics, no feedback.
-     The robots line below is for 404.html; for the three pages the script swaps it for a canonical to
-     the same page on the new home and adds an instant meta refresh after js/retired.js. -->
+     The script swaps the retired:head marker below for a canonical to the same page on the new home
+     (and adds an instant meta refresh after js/retired.js) on the three pages, and drops it from
+     404.html. No robots meta: the pages stay indexable (GitHub Pages sends 404.html with status 404). -->
 <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Retired — MakerLens Assets Moved to a New Home | MakerLens</title>
 <meta name="description" content="The GitHub Pages copy of MakerLens Assets is retired. Open MakerLens Assets or MakerLens Events at makerlens.kokoroou.com: free, in your browser, files never uploaded.">
-<meta name="robots" content="noindex, follow">
+<!-- retired:head -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MakerLens">
 <meta property="og:title" content="Retired — MakerLens Assets Moved to a New Home | MakerLens">
@@ -183,7 +184,7 @@
 
 <footer class="foot"><div class="wrap">
   <div class="foot-brand"><a class="brand" href="https://makerlens.kokoroou.com/" translate="no"><svg class="mark" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l6 6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect class="lp" x="7" y="7" width="2" height="2"/><rect class="lp" x="9" y="9" width="2" height="2"/><rect class="lp" x="11" y="7" width="2" height="2"/></svg><span>Maker<b>Lens</b></span></a>
-  <p>Free tools to look inside RPG Maker games, right in your browser. A personal open-source project by Trương&nbsp;Tuấn&nbsp;Anh. Files never leave your device.</p></div>
+  <p>Free tools to look inside RPG Maker games, right in your browser. Files never leave your device.</p></div>
   <nav aria-label="Tools"><h2>Tools</h2><ul><li><a href="https://makerlens.kokoroou.com/assets/">MakerLens Assets</a></li><li><a href="https://makerlens.kokoroou.com/events/">MakerLens Events</a></li><li><a href="https://makerlens.kokoroou.com/assets/faq.html">Assets FAQ</a></li><li><a href="https://makerlens.kokoroou.com/events/faq.html">Events FAQ</a></li></ul></nav>
   <nav aria-label="About"><h2>About</h2><ul><li><a href="https://makerlens.kokoroou.com/privacy.html">Privacy</a></li><li><a href="https://makerlens.kokoroou.com/terms.html">Terms</a></li><li><a href="https://makerlens.kokoroou.com/copyright.html">Copyright</a></li><li><a href="https://makerlens.kokoroou.com/legal.html">Legal</a></li><li><a href="https://github.com/Kokoroou/makerlens/discussions" rel="noopener">Community</a></li><li><a href="https://github.com/Kokoroou/makerlens" rel="noopener">GitHub</a></li></ul></nav>
 </div></footer>

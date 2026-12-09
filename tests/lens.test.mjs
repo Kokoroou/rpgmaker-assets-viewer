@@ -35,5 +35,5 @@ test('lens.css: everything but the two helper classes sits inside :root[data-len
 test('legacy copy: [data-new] is hidden by CSS from the first paint, not only by app.js', () => {
   const css = readFileSync('css/base.css', 'utf8');
   assert.match(css, /:root:not\(\[data-lens\]\) \[data-new\] \{ display: none !important; \}/);
-  assert.match(readFileSync('css/style.css', 'utf8'), /@import 'base\.css';/);
+  assert.match(readFileSync('index.html', 'utf8'), /<link rel="stylesheet" href="css\/base\.css">/);
 });
