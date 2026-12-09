@@ -97,6 +97,14 @@
     },
     {
       "@type": "Question",
+      "name": "Does every RPG Maker game open?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Games made with RPG Maker 2000, 2003, XP, VX, VX Ace, MV or MZ open when their files are kept the way the engine saves them. A few cannot be read. Games made with another engine, such as WOLF RPG Editor or Unity. RPG Maker Unite is built on Unity, so its games are not supported either. Games packed into a single .exe: there are no image or audio files to list. Images and audio encrypted by a plugin or another tool. RPG Maker's own formats are supported: the MV and MZ encryption, whose key comes from the game's System.json or from you, and the XP, VX and VX Ace archives. RPG Maker 95 and the console editions."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Can it find duplicate files?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -149,6 +157,14 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "No. It needs no installation, and it works offline once the page has loaded. It runs in modern desktop browsers such as Chrome, Edge and Firefox. Opening, previewing and downloading work without an internet connection after the page has loaded. You can also download the source code and open index.html locally."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is there a size limit?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "There is no upload, so there is no upload limit. What counts is the memory of your device. A game folder is listed in the background, and each file is read when you look at it. A large game opens the same way as a small one. An archive (.rgss3a, .rgss2a, .rgssad) is read into memory once to list its contents. A very large one can fail on a phone or on a device with little free memory. Download ZIP builds the ZIP in memory. For a very large folder, use Filter to download it in smaller parts. If opening stops with a memory error, close other tabs and try again, or open the game on a computer."
       }
     },
     {
@@ -350,6 +366,16 @@
         <li><code>.mid</code> music (2000 / 2003, XP and VX) is listed for download, since browsers cannot play MIDI.</li>
       </ul>
     </details>
+    <details>
+      <summary><h3>Does every RPG Maker game open?</h3></summary>
+      <p class="lead">Games made with RPG Maker 2000, 2003, XP, VX, VX Ace, MV or MZ open when their files are kept the way the engine saves them. A few cannot be read.</p>
+      <ul>
+        <li>Games made with another engine, such as WOLF RPG Editor or Unity. RPG Maker Unite is built on Unity, so its games are not supported either.</li>
+        <li>Games packed into a single <code>.exe</code>: there are no image or audio files to list.</li>
+        <li>Images and audio encrypted by a plugin or another tool. RPG Maker's own formats are supported: the MV and MZ encryption, whose key comes from the game's <code>System.json</code> or from you, and the XP, VX and VX Ace archives.</li>
+        <li>RPG Maker 95 and the console editions.</li>
+      </ul>
+    </details>
   </div>
   <h2 class="group lens-only">Browsing and downloading</h2>
   <div class="faq">
@@ -423,6 +449,16 @@
         <li>It runs in modern desktop browsers such as Chrome, Edge and Firefox.</li>
         <li>Opening, previewing and downloading work without an internet connection after the page has loaded.</li>
         <li>You can also download the <a href="https://github.com/Kokoroou/rpgmaker-assets-viewer">source code</a> and open <code>index.html</code> locally.</li>
+      </ul>
+    </details>
+    <details>
+      <summary><h3>Is there a size limit?</h3></summary>
+      <p class="lead">There is no upload, so there is no upload limit. What counts is the memory of your device.</p>
+      <ul>
+        <li>A game folder is listed in the background, and each file is read when you look at it. A large game opens the same way as a small one.</li>
+        <li>An archive (<code>.rgss3a</code>, <code>.rgss2a</code>, <code>.rgssad</code>) is read into memory once to list its contents. A very large one can fail on a phone or on a device with little free memory.</li>
+        <li><strong>Download ZIP</strong> builds the ZIP in memory. For a very large folder, use <strong>Filter</strong> to download it in smaller parts.</li>
+        <li>If opening stops with a memory error, close other tabs and try again, or open the game on a computer.</li>
       </ul>
     </details>
     <details>
