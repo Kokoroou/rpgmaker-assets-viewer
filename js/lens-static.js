@@ -1,4 +1,4 @@
-// Theme toggle for the static pages (faq.html, privacy.html) in the MakerLens look.
+// Theme toggle for the static pages (faq.html) in the MakerLens look.
 // The app has its own handler in app.js; this one uses the same rule and the same key ('theme'):
 // picking the theme the OS already uses clears the override. Does nothing on the legacy copy.
 (function () {

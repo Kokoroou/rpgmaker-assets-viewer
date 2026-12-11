@@ -3,7 +3,7 @@
 # retired.html becomes every page the old site had (index, faq, privacy) and the 404 page. GitHub Pages
 # cannot send a 301, so each old page moves its search ranking the closest way it allows:
 #  - a canonical to the same page on the new home (index → /assets/, faq.html → /assets/faq.html,
-#    privacy.html → /privacy.html, where /assets/privacy.html redirects), put in place of the
+#    privacy.html → /privacy.html), put in place of the
 #    <!-- retired:head --> marker of retired.html;
 #  - an instant <meta http-equiv="refresh"> to that page (Google treats it like a permanent redirect),
 #    placed AFTER js/retired.js, which redirects first and keeps the query and the #hash (game links
@@ -42,7 +42,7 @@ while read -r page assets events; do
       -e "s|id=\"go-events\" href=\"$HOME_URL/events/\"|id=\"go-events\" href=\"$HOME_URL$events\"|" \
       retired.html > "$out/$page"
   node scripts/retired-meta.mjs "$page" "$out/$page"
-  grep -qF "<title>$(grep -o '<title>[^<]*' "$page" | cut -c8-)</title>" "$out/$page"
+  [ -f "$page" ] && grep -qF "<title>$(grep -o '<title>[^<]*' "$page" | cut -c8-)</title>" "$out/$page"
   grep -qF "<link rel=\"canonical\" href=\"$url\">" "$out/$page"
   grep -qF "<meta http-equiv=\"refresh\" content=\"0; url=$url\">" "$out/$page"
   none 'noindex' "$out/$page"
