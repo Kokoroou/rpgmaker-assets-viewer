@@ -18,7 +18,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const PAGES = ['index.html', 'privacy.html', 'faq.html', 'retired.html'];
+const PAGES = ['index.html', 'faq.html', 'retired.html'];
 const ALLOWED_HOSTS = new Set(['makerlens.goatcounter.com']);
 // The feedback inbox (private repo Kokoroou/feedbacks), only on the page that has the form.
 const FEEDBACK_HOST = 'feedback.kokoroou.workers.dev';
@@ -61,9 +61,8 @@ for (const page of PAGES) {
     }
   }
 
-  // 2b. External scripts pinned by hash (privacy.html's CSP has no 'self': the gate and the theme
-  //     toggle are allowed by integrity="sha256-…" + the same hash in script-src, so the legacy
-  //     copy's blocked site.js stays blocked and that page does not change).
+  // 2b. External lens scripts on a page whose CSP has no 'self' must be pinned by hash
+  //     (integrity="sha256-…" + the same hash in script-src). No page needs it today.
   for (const m of html.matchAll(/<script\s[^>]*src="([^"]+)"[^>]*>/gi)) {
     const integ = (m[0].match(/integrity="sha256-([^"]+)"/) || [])[1];
     const src = m[1];
