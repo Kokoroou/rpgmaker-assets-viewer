@@ -1,5 +1,39 @@
 # Changelog
 
+## [1.1.0](https://github.com/Kokoroou/rpgmaker-assets-viewer/compare/v1.0.0...v1.1.0) (2026-12-09)
+
+
+### Features
+
+* ask for the game's key instead of recovering it from the files ([#72](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/72)) ([6eede4d](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/6eede4db6bcbc37ef617cf4d2c015acda16f579f))
+* count every feature use with the engine, all names from one code table ([#76](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/76)) ([3ad1903](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/3ad190310c810c45bb84fc96675ccf9220f6a854))
+* **faq:** align the Assets FAQ with the Events FAQ and the family header and footer ([#64](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/64)) ([79de57c](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/79de57c89d7893c3bc71cfb663657bfe6b7d0a45))
+* **faq:** list-style answers, pinned family header, new share image ([#65](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/65)) ([cd29006](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/cd29006523cb9a20937ebaf11e81432b07fbc448))
+* feedback card after use (Yes/No, then stars) and fewer 'other' engines ([#80](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/80)) ([d231bbf](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/d231bbf3fa6696e222f7741707270c2496456558))
+* link the step-by-step MakerLens guides from the FAQ ([#81](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/81)) ([fb9474f](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/fb9474f144613c298904928faf70810467d5d468))
+* MakerLens redesign layer for Assets, gated off the legacy copy ([#62](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/62)) ([7d357a0](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/7d357a0bd93cd5e1f40f586d62be5afb5b5903af))
+* one counter name per game opened, exact engine, and error details for bug reports ([#75](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/75)) ([65033de](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/65033de005bbdb1c306f1f4946af12466c4e89c2))
+* retirement notice replaces the GitHub Pages copy ([#71](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/71)) ([0fc97e8](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/0fc97e88a8a2b45d53f621d7d6001384cd37cf32))
+* Unique only as a switch in the sidebar's Duplicates row ([#68](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/68)) ([27e0aca](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/27e0aca5f58cc1c54b7e5e76334a6f476b5730ec))
+* use the new home makerlens.kokoroou.com ([#70](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/70)) ([67315dc](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/67315dce259facb732611e8be0a2699065477df9))
+* versions in release order, new share image, family header in the app ([#66](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/66)) ([2151fdf](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/2151fdf972252b5b349d290aca8a40d61c891ea6))
+
+
+### Bug Fixes
+
+* keep the Events switch and thumbnail skeletons for a game nested in the picked folder ([#78](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/78)) ([dedec53](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/dedec533f6a70d843f5e9a6424dbc9a99047bed6))
+* link Terms and Copyright and ask for no personal info in feedback ([#74](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/74)) ([2b699be](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/2b699be8bc31ee96f7872fd9cd71f86cda195ab4))
+* link the Legal notice from the start screen and About ([#73](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/73)) ([e581fe2](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/e581fe2d4b96a12f4494b8ed47a96a4c6ccb8950))
+* redirect the retired GitHub Pages copy to the new home instead of noindex ([#79](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/79)) ([0131d4f](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/0131d4f4732210f7131bbeb401471f72c6b7ee9e))
+* remove the owner's full name from footers and the old privacy page ([#84](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/84)) ([ff0e244](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/ff0e244aadd4f8005b44fd2254096c4d16600dda))
+* search titles say view, not extract; retired copy indexable like the live pages ([#82](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/82)) ([9272dec](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/9272dec4e4380f3ef6537ad92b2d1aa9fd5a9195))
+* start screen note, filter size presets, 2000/2003 hidden on the legacy copy from first paint ([#67](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/67)) ([8ab1122](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/8ab1122d2adf35ea5ea092ea475fbc867c8851db))
+
+
+### Performance Improvements
+
+* link each stylesheet from the page instead of [@import](https://github.com/import) ([#85](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/85)) ([9e930db](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/9e930dbfc5d2742930aa249c52ec7fdfd6e71d1a))
+
 ## 1.0.0 (2026-11-24)
 
 
