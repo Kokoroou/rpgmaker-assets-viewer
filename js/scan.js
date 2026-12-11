@@ -66,7 +66,10 @@ const KEY_DIR   = /^data$/i;
 const PICTURES_DIR = NEW_FEATURES ? /(^|\/)(img\/pictures|graphics\/pictures|picture)$/i : /(^|\/)img\/pictures$/i;
 const ARCHIVE_RE = /\.(rgssad|rgss2a|rgss3a)$/i;
 // Files that name the engine by their name alone (layoutEngine, constants.js): never read.
-const ENGINE_MARK = /(\.(rxdata|rvdata2?|rxproj|rvproj2?|lmu|rmmzsave|rpgsave)|^RGSS\w*\.dll|^RPG_RT\.(ldb|lmt)|^(rmmz_core|rpg_core)\.js)$/i;
+// Other engines' files too (foreignEngine, constants.js): WOLF RPG Editor, Unity / RPG Maker Unite, Ren'Py.
+const ENGINE_MARK = /(\.(rxdata|rvdata2?|rxproj|rvproj2?|lmu|rmmzsave|rpgsave|wolf|mps|rpa|rpyc?|rpymc)|^RGSS\w*\.dll|^RPG_RT\.(ldb|lmt)|^(rmmz_core|rpg_core)\.js|^(GuruguruSMF4|UnityPlayer|GameAssembly)\.(dll|so)|^UnityCrashHandler(32|64)\.exe|^(globalgamemanagers|data\.unity3d|resources\.assets|level\d+|sharedassets\d+\.assets)|rpgmaker[^/]*)$/i;
+// One mark per extension is enough, except names that tell by the whole name (dll, Unity's files).
+const EXT_MARK = /\.(rxdata|rvdata2?|rxproj|rvproj2?|lmu|rmmzsave|rpgsave|wolf|mps|rpa|rpyc?|rpymc)$/i;
 
 class FolderScan {
   constructor(fs, rootName) {
@@ -160,7 +163,7 @@ class FolderScan {
       } else if (name === 'System.json' && /^data$/i.test(rel[rel.length - 1] || '')) {
         this._readKey(it, dirPath.slice(0, dirPath.lastIndexOf('/')));
       } else if (ENGINE_MARK.test(name)) {
-        const mark = name.slice(name.lastIndexOf('.')).toLowerCase();
+        const mark = EXT_MARK.test(name) ? name.slice(name.lastIndexOf('.')).toLowerCase() : name.toLowerCase();
         if (!this._marks.has(mark)) { this._marks.add(mark); this.layout.push(`${dirPath}/${name}`); }
       }
     }

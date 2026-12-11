@@ -130,6 +130,8 @@ const track = name => (name && typeof countEvent === 'function' ? countEvent(nam
 // Engine label ('RPG Maker VX Ace', 'RPG Maker 2000/2003'…) → its step code in an open name (OPEN.step, js/analytics.js).
 function engineCode(label) {
   const l = label || '';
+  const other = /Unite\b/.test(l) ? 'unite' : /\bUnity\b/.test(l) ? 'unity' : /\bWOLF\b/i.test(l) ? 'wolf' : /Ren'?Py/i.test(l) ? 'renpy' : '';
+  if (other) return other;
   return /XP\/VX/.test(l) ? 'rgss' : /MV\/MZ/.test(l) ? 'mvmz' : /2000\/2003/.test(l) ? '2k' : /\b2003\b/.test(l) ? '2003' : /\b2000\b/.test(l) ? '2000' : /VX Ace/i.test(l) ? 'vxace' : /\bVX\b/.test(l) ? 'vx'
        : /\bXP\b/.test(l) ? 'xp' : /\bMZ\b/.test(l) ? 'mz' : /\bMV\b/.test(l) ? 'mv' : 'other';
 }
@@ -212,6 +214,29 @@ function layoutEngine(paths) {
   if (rgss || rgssAny) return 'RPG Maker XP/VX/VX Ace';
   return mvmz ? 'RPG Maker MV/MZ' : null;
 }
+
+// ─── Engines other than RPG Maker (same block in MakerLens Assets and Events: copy it over) ───
+// foreignEngine(paths): a game of another engine, told from listed names only (never a file's
+// content), for the counter (engineCode) and the messages. Paths of files and folders, '/' or
+// '\\', a folder with or without its trailing '/'. '' when nothing tells, or when two of these
+// families sit side by side (a folder of games). RPG Maker Unite is a Unity game: its project
+// keeps its data in Assets/RPGMaker/, a build names its RPGMaker files inside <Game>_Data/.
+const FOREIGN_ENGINES = [
+  ['WOLF RPG Editor', /(\.wolf|\.mps|(^|\/)gurugurusmf4\.dll)$|(^|\/)data\/basicdata(\/|$)/],
+  ['RPG Maker Unite', /(^|\/)assets\/rpgmaker(\/|$)|(^|\/)[^/]+_data\/(.+\/)?[^/]*rpgmaker[^/]*\/?$/],
+  ['Unity', /(^|\/)(unityplayer\.(dll|so)|gameassembly\.(dll|so)|unitycrashhandler(32|64)\.exe)$|(^|\/)[^/]+_data\/(globalgamemanagers|data\.unity3d|resources\.assets|level\d+|sharedassets\d+\.assets|managed|il2cpp_data|streamingassets)(\/|$)/],
+  ["Ren'Py", /(\.rpa|\.rpyc?|\.rpymc)$|(^|\/)renpy(\/|$)/]
+];
+function foreignEngine(paths) {
+  const found = new Set();
+  for (const raw of paths || []) {
+    const p = String(raw).replace(/\\/g, '/').toLowerCase();
+    for (const [label, re] of FOREIGN_ENGINES) if (re.test(p)) { found.add(label); break; }
+  }
+  if (found.has('RPG Maker Unite')) found.delete('Unity');   // Unite is built on Unity
+  return found.size === 1 ? [...found][0] : '';
+}
+// ─── end of the block ───
 
 // What to say when a picked folder holds no image or audio: name it and say which folder to
 // pick. A folder inside the game (data/, js/, img/pictures…) gets "the folder above it".
