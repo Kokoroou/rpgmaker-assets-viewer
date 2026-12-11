@@ -26,15 +26,11 @@
   color: var(--a);
   box-shadow: inset 0 0 0 1px var(--a20);
 }
-button.ts-seg { cursor: pointer; }
-button.ts-seg:hover { background: var(--s2); color: var(--t); }
-button.ts-seg[aria-busy="true"] { opacity: .6; cursor: progress; }
+/* the way to the other tool is a link (Ctrl/Cmd+click opens it in a new tab) */
+.ts-seg:not([aria-current]) { cursor: pointer; text-decoration: none; }
+.ts-seg:not([aria-current]):hover { background: var(--s2); color: var(--t); }
+.ts-seg[aria-busy="true"] { opacity: .6; cursor: progress; }
 
-/* Narrow windows: icons only, still two segments, and the logo drops its "Assets"/"Events" tag
-   while the switch is up (the lit segment says where you are). */
-@media (max-width: 760px) {
-  body:has(#switch-tool:not([hidden])) #logo .logo-sub { display: none; }
-}
 /* Narrow windows: icons only, still two segments. */
 @media (max-width: 900px) {
   .ts-seg { padding: 0 9px; }
@@ -45,8 +41,8 @@ button.ts-seg[aria-busy="true"] { opacity: .6; cursor: progress; }
 @media (max-width: 600px) {
   .tool-switch { padding: 0; border-color: transparent; background: transparent; }
   .ts-seg[aria-current="page"] { display: none; }
-  button.ts-seg { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: var(--r); }
-  button.ts-seg span { display: none; }
+  .ts-seg:not([aria-current]) { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: var(--r); }
+  .ts-seg:not([aria-current]) span { display: none; }
 }
 
 /* ── Handover card on the start screen ─────────────────
