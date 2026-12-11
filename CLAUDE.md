@@ -63,7 +63,7 @@ js/lens-static.js    — theme toggle (same rule/key as app.js) for the lens-onl
 
 All files share a single global scope — no modules.
 
-The header brand (`#brand`) holds two links: "MakerLens" (`#logo`) goes to the MakerLens home page (`https://makerlens.kokoroou.com/`), the "Assets" chip (`#logo-tool`, `href` set to `location.pathname` by preboot.js) to this tool's start screen; the open game is not kept (everything is in memory). The header count (`#count-badge`, `syncCount()`: "N images · N audio", like Events' "maps · events") sits left of the switch and hides under 900px.
+The header brand (`#brand`) holds two links: "MakerLens" (`#logo`) goes to the MakerLens home page (`https://makerlens.kokoroou.com/`), the "Assets" chip (`#logo-tool`, `href` set to `location.pathname` by preboot.js) to this tool's start screen; the open game is not kept (everything is in memory). The header count (`#count-badge`, `syncCount()`: "N images · N audio", like Events' "maps · events") sits left of the switch, is cut with an ellipsis once the search box (`flex: 0 100 320px`, the part that gives way so the buttons on the right never move) is down to 160px, and hides under 900px. `/` focuses the search box (the overlay on phones), Esc clears it, as in MakerLens Events. On phones (<= 640px) the chip stands where "Maker" starts on a wide screen; under 380px with a game open it hides.
 
 **State object `S`** (global, in-memory):
 - `S.key` — fallback hex encryption key (single game at the root, loose files, or a key the user entered); in memory only (never persisted)

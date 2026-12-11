@@ -55,6 +55,10 @@
   @media (max-width: 640px) {
     #logo .logo-full { display: none; }
     #logo .logo-abbr { display: none; }
+    /* the chip takes the place of the word: right after the mark, as "Maker" was. The mark's
+       target reaches into the header's padding to stay 44px wide. */
+    #logo { min-width: 0; position: relative; }
+    #logo::before { content: ""; position: absolute; inset: 0 -4px 0 -16px; }
   }
   .logo-sub {
     font: 700 12px/1 var(--mono); font-style: normal; letter-spacing: 0;
@@ -67,7 +71,16 @@
   #brand .logo-sub::after { content: ""; position: absolute; inset: -11px 0; }
   #brand .logo-sub:hover { color: var(--t); border-color: var(--t); }
   @media (max-width: 640px) { #brand .logo-sub { margin-left: 8px; } }
-  #search-box { background: var(--s1); border-color: var(--bd2); }
+  #search-box { background: var(--s1); border-color: var(--bd2); padding-right: 34px; }
+  /* the "/" key focuses the search box: show it (hidden once there is text or focus) */
+  #search-wrap::after {
+    content: '/'; position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    font: 12px/1 var(--mono); color: var(--t2);
+    border: 1px solid var(--bd2); border-bottom-width: 2px; border-radius: 4px; padding: 2px 6px;
+    background: var(--bg); pointer-events: none;
+  }
+  #search-wrap:has(input:focus)::after, #search-wrap:has(input:not(:placeholder-shown))::after { display: none; }
+  #search-box::-webkit-search-cancel-button { margin-right: 2px; }
   #count-badge { font-family: var(--mono); font-size: 13px; }
 
   /* segmented switch Assets | Events */
@@ -278,10 +291,11 @@
   /* ── Phones: every touch target >= 44px, >= 8px apart ── */
   @media (max-width: 600px) {
     #header { gap: 8px; padding: 0 var(--lens-pad); }
+    #search-wrap::after { display: none; }
     #header-right { gap: 8px; }
     .btn-icon { width: 44px; height: 44px; }
     #open-btn { width: 44px; height: 44px; }
-    #logo { gap: 8px; justify-content: center; }
+    #logo { gap: 8px; }
     .folder-item { min-height: 44px; }
     .row-switch { height: 44px; }
     .alt-dialog { padding: 20px; }
@@ -295,6 +309,10 @@
     #size-slider { height: 44px; }
     .fp-type label, .fp-range input, .fp-chip { height: 44px; }
     .fp-presets { gap: 8px; margin: 8px 0 16px; }
+  }
+  /* the smallest phones, with a game open (one more button: search): the page's name gives way */
+  @media (max-width: 380px) {
+    body.has-files #brand .logo-sub { display: none; }
   }
 
   /* Bug-report box under a loader error (js/report.js): on this device only, copied by hand. */

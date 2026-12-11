@@ -786,7 +786,28 @@ _overlayInput.addEventListener('input', () => {
 });
 
 // ─── Events: Keyboard ─────────────────────────────────
+// "/" goes to the search box (the overlay on phones), as in MakerLens Events: not while typing
+// somewhere, and not over the viewer or a dialog.
+const isTypingTarget = t => !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ''));
+function openSearch() {
+  if (isPhone()) { $('mobile-search-btn').click(); return; }
+  EL.searchBox.focus();
+  EL.searchBox.select();
+}
+EL.searchBox.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  e.stopPropagation();
+  if (EL.searchBox.value) { EL.searchBox.value = ''; EL.searchBox.dispatchEvent(new Event('input')); }
+  else EL.searchBox.blur();
+});
 document.addEventListener('keydown', e => {
+  if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !isTypingTarget(e.target)
+      && document.body.classList.contains('has-files') && !EL.lightbox.classList.contains('open')
+      && !Loader.active && !document.querySelector('#about-modal.open, #search-overlay.open, #alt-dialog[open], #filter-panel:not([hidden])')) {
+    e.preventDefault();
+    openSearch();
+    return;
+  }
   if (e.key === 'Escape') {
     if (_searchOverlay.classList.contains('open'))   { closeMobileSearch(); return; }
     if ($('about-modal').classList.contains('open')) { $('about-modal').classList.remove('open'); return; }
