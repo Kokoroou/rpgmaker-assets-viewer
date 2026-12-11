@@ -503,13 +503,17 @@ function syncSwitch() {
   const label = switchCarries() ? 'Open this game in MakerLens Events' : 'Go to MakerLens Events';
   EL.switchGo.title = label;
   EL.switchGo.setAttribute('aria-label', label);
+  EL.switchGo.href = Handoff.peerURL('events', location.pathname) || EVENTS_HOME;
 }
 
 // Not counted here: MakerLens Events counts the game it opens as handoff_auto (a link carries the
 // SWITCH_FLAG through sessionStorage for that, see openFromAddress()).
 const SWITCH_FLAG = 'ml-switch';
 
-EL.switchGo.addEventListener('click', async () => {
+// A link: with nothing that can move, or a click for a new tab, the browser just follows it.
+EL.switchGo.addEventListener('click', async e => {
+  if (!switchCarries() || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
   if (S.remoteLink) {
     const to = Remote.switchURL(S.remoteLink, 'events');
     EL.switchGo.setAttribute('aria-busy', 'true');
@@ -517,8 +521,7 @@ EL.switchGo.addEventListener('click', async () => {
     location.href = to;
     return;
   }
-  const to = Handoff.peerURL('events', location.pathname) || EVENTS_HOME;
-  if (!switchCarries()) { location.href = to; return; }
+  const to = EL.switchGo.href;
   EL.switchGo.setAttribute('aria-busy', 'true');
   try {
     await Handoff.send(S.folderHandle);

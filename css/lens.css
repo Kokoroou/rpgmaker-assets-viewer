@@ -79,6 +79,7 @@
     border: 1px solid var(--bd2); border-bottom-width: 2px; border-radius: 4px; padding: 2px 6px;
     background: var(--bg); pointer-events: none;
   }
+  @media (max-width: 760px) { #search-wrap::after { display: none; } #search-box { padding-right: 12px; } }
   #search-wrap:has(input:focus)::after, #search-wrap:has(input:not(:placeholder-shown))::after { display: none; }
   #search-box::-webkit-search-cancel-button { margin-right: 2px; }
   #count-badge { font-family: var(--mono); font-size: 13px; }
@@ -87,7 +88,7 @@
   .tool-switch { border: 1px solid var(--t); background: var(--s1); }
   .ts-seg { font: 700 13px var(--mono); min-height: 30px; }
   .ts-seg[aria-current="page"] { background: var(--t); color: var(--bg); box-shadow: none; }
-  button.ts-seg:hover { background: var(--s2); color: var(--t); }
+  .ts-seg:not([aria-current]):hover { background: var(--s2); color: var(--t); }
 
   /* buttons */
   .btn-primary { border-radius: var(--r); box-shadow: none; }
