@@ -30,11 +30,6 @@ button.ts-seg { cursor: pointer; }
 button.ts-seg:hover { background: var(--s2); color: var(--t); }
 button.ts-seg[aria-busy="true"] { opacity: .6; cursor: progress; }
 
-/* Narrow windows: icons only, still two segments, and the logo drops its "Assets"/"Events" tag
-   while the switch is up (the lit segment says where you are). */
-@media (max-width: 760px) {
-  body:has(#switch-tool:not([hidden])) #logo .logo-sub { display: none; }
-}
 /* Narrow windows: icons only, still two segments. */
 @media (max-width: 900px) {
   .ts-seg { padding: 0 9px; }

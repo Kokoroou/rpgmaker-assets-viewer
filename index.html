@@ -117,11 +117,14 @@
 <!-- ╔════ HEADER ════╗ -->
 <header id="header">
   <h1 class="lens-only lens-sr">MakerLens Assets</h1>
-  <a id="logo" href="https://makerlens.kokoroou.com/" title="MakerLens home" aria-label="MakerLens Assets, go to the MakerLens home page">
-    <span class="logo-mark"><svg width="18" height="18" aria-hidden="true"><use href="#i-logo"/></svg><svg class="lens-only" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect class="lp" x="7" y="7" width="2" height="2"/><rect class="lp" x="9" y="9" width="2" height="2"/><rect class="lp" x="11" y="7" width="2" height="2"/></svg></span>
-    <span class="logo-full">Maker<span>Lens</span><em class="logo-sub">Assets</em></span>
-    <span class="logo-abbr">M<span>L</span><em class="logo-sub">Assets</em></span>
-  </a>
+  <div id="brand">
+    <a id="logo" href="https://makerlens.kokoroou.com/" title="MakerLens home" aria-label="MakerLens home page">
+      <span class="logo-mark"><svg width="18" height="18" aria-hidden="true"><use href="#i-logo"/></svg><svg class="lens-only" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect class="lp" x="7" y="7" width="2" height="2"/><rect class="lp" x="9" y="9" width="2" height="2"/><rect class="lp" x="11" y="7" width="2" height="2"/></svg></span>
+      <span class="logo-full">Maker<span>Lens</span></span>
+      <span class="logo-abbr">M<span>L</span></span>
+    </a>
+    <a class="logo-sub" id="logo-tool" href="./" title="MakerLens Assets start page" aria-label="MakerLens Assets start page">Assets</a>
+  </div>
 
   <div id="search-wrap" role="search">
     <span id="search-icon"><svg width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg></span>
@@ -138,7 +141,8 @@
       <svg class="bg-load-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
       <span class="bg-load-label">Indexing</span><span class="bg-load-pct"></span>
     </button>
-    <div class="tool-switch" id="switch-tool" role="group" aria-label="Open this game in" hidden>
+    <span id="count-badge" aria-live="polite"></span>
+    <div class="tool-switch" id="switch-tool" role="group" aria-label="MakerLens tools">
       <span class="ts-seg" aria-current="page">
         <svg width="16" height="16" aria-hidden="true"><use href="#i-grid"/></svg><span>Assets</span>
       </span>
@@ -146,7 +150,6 @@
         <svg width="16" height="16" aria-hidden="true"><use href="#i-flow"/></svg><span>Events</span>
       </button>
     </div>
-    <span id="count-badge" aria-live="polite"></span>
     <button class="btn-icon" id="about-btn" title="About" aria-label="About">
       <svg width="20" height="20" aria-hidden="true"><use href="#i-info"/></svg>
     </button>

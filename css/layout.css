@@ -36,7 +36,11 @@
 .logo-mark svg { color: var(--a); }
 .logo-abbr { display: none; }
 /* product suffix: "Maker**Lens** Assets" (same as MakerLens Events) */
-.logo-sub { font-style: normal; font-weight: 600; color: var(--t2); margin-left: 6px; }
+/* "MakerLens" goes to the family's home, the suffix to this tool's start page (a game open
+   here is closed: everything is in memory). */
+#brand { display: flex; align-items: center; flex-shrink: 0; }
+.logo-sub { font-style: normal; font-weight: 600; color: var(--t2); margin-left: 6px; text-decoration: none; }
+a.logo-sub:hover { color: var(--t); }
 
 #search-wrap {
   flex: 1;
@@ -534,6 +538,9 @@ body:not(.has-files) #header-right       { margin-left: auto !important; }
   flex-shrink: 0;
 }
 #search-overlay-close:hover { color: var(--t); background: var(--s2); }
+
+/* Narrow windows: the search box keeps its room; the count is only a summary. */
+@media (max-width: 900px) { #count-badge { display: none; } }
 
 /* ── Mobile breakpoint ───────────────────────────────── */
 @media (max-width: 600px) {

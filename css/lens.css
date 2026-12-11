@@ -54,8 +54,7 @@
   .logo-mark .lp { fill: var(--a); }
   @media (max-width: 640px) {
     #logo .logo-full { display: none; }
-    #logo .logo-abbr { display: inline-flex; align-items: center; font-size: 0; }
-    #logo .logo-abbr .logo-sub { margin-left: 0; }
+    #logo .logo-abbr { display: none; }
   }
   .logo-sub {
     font: 700 12px/1 var(--mono); font-style: normal; letter-spacing: 0;
@@ -63,6 +62,11 @@
     margin-left: 10px; padding: 4px 7px;
     border: 1px solid var(--bd2); border-radius: 4px;
   }
+  /* the header's suffix is a link to the tool's start page: a 44px tall target around the chip */
+  #brand .logo-sub { position: relative; }
+  #brand .logo-sub::after { content: ""; position: absolute; inset: -11px 0; }
+  #brand .logo-sub:hover { color: var(--t); border-color: var(--t); }
+  @media (max-width: 640px) { #brand .logo-sub { margin-left: 8px; } }
   #search-box { background: var(--s1); border-color: var(--bd2); }
   #count-badge { font-family: var(--mono); font-size: 13px; }
 
@@ -277,7 +281,7 @@
     #header-right { gap: 8px; }
     .btn-icon { width: 44px; height: 44px; }
     #open-btn { width: 44px; height: 44px; }
-    #logo { gap: 8px; }
+    #logo { gap: 8px; justify-content: center; }
     .folder-item { min-height: 44px; }
     .row-switch { height: 44px; }
     .alt-dialog { padding: 20px; }
