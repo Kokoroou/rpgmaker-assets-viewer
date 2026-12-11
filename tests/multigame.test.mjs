@@ -120,3 +120,18 @@ test('while the scan may still find the key, a missing key is not reported (no E
   assert.equal(js.S.noKey, true);
   delete ctx.Bg;
 });
+
+test('FolderScan keeps the names that tell another engine (foreignEngine), never their content', async () => {
+  const cases = [
+    [dir('W', file('Data.wolf'), file('Game.exe'), dir('Data', dir('Picture', file('a.png')))), 'WOLF RPG Editor'],
+    [dir('U', file('GameAssembly.dll'), file('UnityPlayer.dll'), dir('U_Data', file('globalgamemanagers'), dir('StreamingAssets', file('a.ogg')))), 'Unity'],
+    [dir('R', dir('renpy'), dir('game', file('archive.rpa'), dir('images', file('a.png')))), "Ren'Py"],
+  ];
+  for (const [root, want] of cases) {
+    const scan = new js.FolderScan(fs, root.n);
+    scan.start(root.kids);
+    while (!scan.listed) await new Promise(r => setTimeout(r, 5));
+    assert.equal(vm.runInContext('foreignEngine', ctx)(scan.layout), want);
+    scan.abort();
+  }
+});

@@ -122,7 +122,8 @@ async function loadMVMZFolder(allFiles, key, keys) {
 
 // ─── RGSSAD archive loading ───────────────────────────
 const ARCHIVE_ENGINE = { rgssad: 'RPG Maker XP', rgss2a: 'RPG Maker VX', rgss3a: 'RPG Maker VX Ace' };
-const archiveEngine = name => ARCHIVE_ENGINE[name.split('.').pop().toLowerCase()] || 'RGSSAD archive';
+// Another engine's archive picked by mistake (Data.wolf, archive.rpa): named, for the message and the counter.
+const archiveEngine = name => ARCHIVE_ENGINE[name.split('.').pop().toLowerCase()] || foreignEngine([name]) || 'RGSSAD archive';
 
 // file.arrayBuffer() gives no progress, so stream the file into one buffer.
 async function readFileWithProgress(file, onProgress) {
@@ -149,6 +150,13 @@ async function readFileWithProgress(file, onProgress) {
 }
 
 async function loadRGSSAD(file) {
+  const foreign = foreignEngine([file.name]);
+  if (foreign) {
+    noteEngine(foreign);
+    const e = new Error(`"${file.name}" is a ${foreign} archive. MakerLens Assets opens RPG Maker archives only (.rgssad, .rgss2a, .rgss3a).`);
+    e.kind = 'format';
+    throw e;
+  }
   Loader.step('read', 'active', `0 / ${fmtBytes(file.size)}`);
   const buf = await readFileWithProgress(file, (n, t) => {
     Loader.progress(n, t);
@@ -259,7 +267,7 @@ async function loadGameFolder(allFiles) {
                       : 'Unknown layout, scanning for media');
 
   const names = allFiles.map(f => f.webkitRelativePath || f.name);
-  noteEngine(engine || (sysJson ? 'MV/MZ' : mvmzEngine(null, names) || layoutEngine(names) || ''));
+  noteEngine(engine || (sysJson ? 'MV/MZ' : mvmzEngine(null, names) || foreignEngine(names) || layoutEngine(names) || ''));
   await loadMVMZFolder(allFiles, key, keys);
 }
 
@@ -373,12 +381,14 @@ function openFolderLazy(name, sources, way = 'dir_pick') {
         Loader.check();
       }
     } catch (e) { scan.abort(); throw e; }
+    // Not named at the root: what the scan listed so far (an inner folder, a nested game, see
+    // layoutEngine; another engine's game, see foreignEngine); a nested game's data/System.json
+    // already read says MV/MZ. Noted before a folder with no media fails too.
+    const listed = [...scan.layout, ...scan.files.keys()];
+    noteEngine(info.engine || mvmzEngine(info.system, [...scan.files.keys()]) || (info.hasSystem ? 'MV/MZ' : '')
+      || foreignEngine(listed) || layoutEngine(listed) || (scan.keys.size ? 'MV/MZ' : ''));
     if (!scan.hasFolder) { scan.abort(); throw noMediaError(name); }
 
-    // Not named at the root: what the scan listed so far (an inner folder, a nested game, see
-    // layoutEngine); a nested game's data/System.json already read says MV/MZ.
-    noteEngine(info.engine || mvmzEngine(info.system, [...scan.files.keys()]) || (info.hasSystem ? 'MV/MZ' : '')
-      || layoutEngine([...scan.layout, ...scan.files.keys()]) || (scan.keys.size ? 'MV/MZ' : ''));
     commitLibrary(scan.files, scan.folders, scan.key, scan);
     // A game folder behind a handle can move to MakerLens Events without being picked again.
     // A game nested below the picked folder is offered once the scan finds its data/System.json.
