@@ -141,6 +141,7 @@ test('engineCode maps engine labels to the step codes of the table', () => {
     'RPG Maker MZ': 'mz', 'RPG Maker MV': 'mv', 'MV/MZ': 'mvmz', 'RPG Maker MV/MZ': 'mvmz',
     'RPG Maker XP': 'xp', 'RPG Maker VX': 'vx', 'RPG Maker VX Ace': 'vxace', 'RPG Maker XP/VX/VX Ace': 'rgss',
     'RPG Maker 2000/2003': '2k', 'RPG Maker 2000': '2000', 'RPG Maker 2003': '2003', 'RGSSAD archive': 'other', '': 'other', null: 'other',
+    'WOLF RPG Editor': 'wolf', 'RPG Maker Unite': 'unite', 'Unity': 'unity', "Ren'Py": 'renpy',
   };
   for (const [label, want] of Object.entries(cases)) {
     assert.equal(ctx.engineCode(label === 'null' ? null : label), want, label);
@@ -204,4 +205,40 @@ test('layoutEngine names the engine from listed names only, and leaves plain med
   assert.equal(ctx.layoutEngine(['All/A/img/pictures/a.png', 'All/B/Graphics/Pictures/b.png']), null);
   assert.equal(ctx.layoutEngine([]), null);
   assert.equal(ctx.layoutEngine(null), null);
+});
+
+test('foreignEngine names WOLF RPG Editor, RPG Maker Unite, Unity and Ren\'Py from listed names only', () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(readFileSync(new URL('../js/constants.js', import.meta.url), 'utf8') + '\nthis.foreignEngine = foreignEngine; this.engineCode = engineCode;', ctx);
+  const code = paths => ctx.engineCode(ctx.foreignEngine(paths));
+  // WOLF RPG Editor: its archives (Data.wolf), map files, BasicData/ or its MIDI dll.
+  assert.equal(code(['Game/Data.wolf', 'Game/Game.exe']), 'wolf');
+  assert.equal(code(['Game/Data/BasicData', 'Game/Data/Picture/a.png']), 'wolf');
+  assert.equal(code(['Game/Data/MapData/Map000.mps']), 'wolf');
+  assert.equal(code(['Game\\GuruguruSMF4.dll']), 'wolf');
+  // Unity: its player and its <Game>_Data files.
+  assert.equal(code(['Game/UnityPlayer.dll', 'Game/Game.exe']), 'unity');
+  assert.equal(code(['Game/Game_Data/StreamingAssets/', 'Game/Game_Data/sharedassets0.assets']), 'unity');
+  assert.equal(code(['Game/Game_Data/il2cpp_data']), 'unity');
+  // RPG Maker Unite: a Unity game whose project or build names its RPGMaker files.
+  assert.equal(code(['Project/Assets/RPGMaker/Storage/Map', 'Project/Assets/Scenes']), 'unite');
+  assert.equal(code(['Game/UnityPlayer.dll', 'Game/Game_Data/StreamingAssets/aa/rpgmaker_storage.bundle']), 'unite');
+  // Ren'Py: its engine folder or archives and scripts.
+  assert.equal(code(['Game/renpy', 'Game/game/images/a.png']), 'renpy');
+  assert.equal(code(['Game/game/archive.rpa']), 'renpy');
+  assert.equal(code(['Game/game/script.rpyc']), 'renpy');
+  // Nothing tells, or two families side by side (a folder of games): no one engine.
+  assert.equal(ctx.foreignEngine(['img/pictures/a.png', 'audio/se/b.ogg']), '');
+  assert.equal(ctx.foreignEngine(['Assets/rpgmaker.png']), '');
+  assert.equal(ctx.foreignEngine(['A/Data.wolf', 'B/UnityPlayer.dll']), '');
+  assert.equal(ctx.foreignEngine([]), '');
+  assert.equal(ctx.foreignEngine(null), '');
+});
+
+test('the foreignEngine block is the same as MakerLens Events\'', () => {
+  const block = f => { const t = readFileSync(f, 'utf8'); return t.slice(t.indexOf('// ─── Engines other than RPG Maker'), t.indexOf('// ─── end of the block ───')); };
+  const own = block(new URL('../js/constants.js', import.meta.url));
+  assert.ok(own.includes('function foreignEngine'));
+  let other = null; try { other = block(new URL('../../rpgmaker-events-viewer/js/constants.js', import.meta.url)); } catch {}
+  if (other) assert.equal(own, other, 'the foreignEngine block differs from MakerLens Events');
 });

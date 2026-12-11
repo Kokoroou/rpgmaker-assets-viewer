@@ -50,8 +50,10 @@ var CODES = {
   // The engine: of the game being opened (open = stopped before it was known), or of the game on
   // screen for a feature or a page error (open = no game yet). engineCode() in constants.js;
   // mvmz = MV or MZ not told apart, rgss = XP, VX or VX Ace not told apart, 2k = 2000 or 2003 not
-  // told apart, other = nothing in the names tells the engine (loose .png/.ogg, a non-game folder).
-  step: ['open', 'mv', 'mz', 'mvmz', 'xp', 'vx', 'vxace', 'rgss', '2000', '2003', '2k', 'other'],
+  // told apart; engines other than RPG Maker, told from listed names only (foreignEngine() in
+  // constants.js): wolf = WOLF RPG Editor, unite = RPG Maker Unite, unity = Unity, renpy = Ren'Py;
+  // other = nothing in the names tells the engine (loose .png/.ogg, a non-game folder).
+  step: ['open', 'mv', 'mz', 'mvmz', 'xp', 'vx', 'vxace', 'rgss', '2000', '2003', '2k', 'wolf', 'unite', 'unity', 'renpy', 'other'],
   // Only with fail: Report.KINDS (js/report.js), from the browser's error name, never the message.
   error: ['nomedia', 'permission', 'read', 'memory', 'network', 'format', 'unknown']
 };
