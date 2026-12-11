@@ -70,6 +70,14 @@ function commitLibrary(files, folders, key, scan = null, keys = null) {
   if (typeof Feedback !== 'undefined') Feedback.noteOpen(files.size > 0);
 }
 
+// Header summary of the open game, left of the Assets | Events switch (like the maps · events
+// count of MakerLens Events): "1,204 images · 688 audio".
+function syncCount() {
+  const n = S.files.size;
+  EL.countBadge.textContent = n ? mediaSummary(S.files) : '';
+  EL.countBadge.title = n ? `${fmtNum(n)} file${n === 1 ? '' : 's'} in this game` : '';
+}
+
 function mediaSummary(files) {
   let img = 0, aud = 0;
   for (const e of files.values()) e.isAudio ? aud++ : img++;
@@ -481,20 +489,31 @@ function openRemote(link, way = 'link_enter') {
 }
 
 // ─── Switch to MakerLens Events ───────────────────────
-// A game link moves as the same link (kept in memory). A folder moves as its directory handle
-// through IndexedDB (js/handoff.js): no new pick, and the receiving page deletes it at once.
-// Not offered on the legacy GitHub Pages copy.
+// Always in the header (not on the legacy GitHub Pages copy). A game link moves as the same link
+// (kept in memory). A folder moves as its directory handle through IndexedDB (js/handoff.js): no
+// new pick, and the receiving page deletes it at once. With nothing that can move (no game open,
+// or one opened without a handle), the button just goes to the start page of MakerLens Events.
+const EVENTS_HOME = 'https://makerlens.kokoroou.com/events/';
+function switchCarries() {
+  return !!(S.remoteLink || (S.folderHandle && Handoff.ready('events', location.pathname)));
+}
 function syncSwitch() {
-  const can = !SITE.isLegacy && !!(S.remoteLink || (S.folderHandle && Handoff.ready('events', location.pathname)));
-  EL.switchTool.hidden = !can;
+  EL.switchTool.hidden = SITE.isLegacy;
   EL.switchGo.removeAttribute('aria-busy');
+  const label = switchCarries() ? 'Open this game in MakerLens Events' : 'Go to MakerLens Events';
+  EL.switchGo.title = label;
+  EL.switchGo.setAttribute('aria-label', label);
+  EL.switchGo.href = Handoff.peerURL('events', location.pathname) || EVENTS_HOME;
 }
 
 // Not counted here: MakerLens Events counts the game it opens as handoff_auto (a link carries the
 // SWITCH_FLAG through sessionStorage for that, see openFromAddress()).
 const SWITCH_FLAG = 'ml-switch';
 
-EL.switchGo.addEventListener('click', async () => {
+// A link: with nothing that can move, or a click for a new tab, the browser just follows it.
+EL.switchGo.addEventListener('click', async e => {
+  if (!switchCarries() || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
   if (S.remoteLink) {
     const to = Remote.switchURL(S.remoteLink, 'events');
     EL.switchGo.setAttribute('aria-busy', 'true');
@@ -502,8 +521,7 @@ EL.switchGo.addEventListener('click', async () => {
     location.href = to;
     return;
   }
-  const to = Handoff.peerURL('events', location.pathname);
-  if (!S.folderHandle || !to) return;
+  const to = EL.switchGo.href;
   EL.switchGo.setAttribute('aria-busy', 'true');
   try {
     await Handoff.send(S.folderHandle);
@@ -514,6 +532,7 @@ EL.switchGo.addEventListener('click', async () => {
     alert('Could not hand this folder to MakerLens Events. Open it there with Select Game Folder.');
   }
 });
+syncSwitch();
 
 // Arriving from MakerLens Events: its folder is waiting in the handover. If the browser still
 // grants read access, open it; if it wants a click first, offer one on the start screen.
@@ -549,7 +568,7 @@ async function openHandoff() {
 
 // ─── Grid activation ──────────────────────────────────
 function showGrid() {
-  EL.countBadge.textContent = S.files.size ? `${fmtNum(S.files.size)} file${S.files.size === 1 ? "" : "s"} in this game` : '';
+  syncCount();
   renderSidebar();
   // Search is only useful once there is something to search
   document.body.classList.toggle('has-files', S.files.size > 0);
@@ -770,7 +789,28 @@ _overlayInput.addEventListener('input', () => {
 });
 
 // ─── Events: Keyboard ─────────────────────────────────
+// "/" goes to the search box (the overlay on phones), as in MakerLens Events: not while typing
+// somewhere, and not over the viewer or a dialog.
+const isTypingTarget = t => !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ''));
+function openSearch() {
+  if (isPhone()) { $('mobile-search-btn').click(); return; }
+  EL.searchBox.focus();
+  EL.searchBox.select();
+}
+EL.searchBox.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  e.stopPropagation();
+  if (EL.searchBox.value) { EL.searchBox.value = ''; EL.searchBox.dispatchEvent(new Event('input')); }
+  else EL.searchBox.blur();
+});
 document.addEventListener('keydown', e => {
+  if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !isTypingTarget(e.target)
+      && document.body.classList.contains('has-files') && !EL.lightbox.classList.contains('open')
+      && !Loader.active && !document.querySelector('#about-modal.open, #search-overlay.open, #alt-dialog[open], #filter-panel:not([hidden])')) {
+    e.preventDefault();
+    openSearch();
+    return;
+  }
   if (e.key === 'Escape') {
     if (_searchOverlay.classList.contains('open'))   { closeMobileSearch(); return; }
     if ($('about-modal').classList.contains('open')) { $('about-modal').classList.remove('open'); return; }

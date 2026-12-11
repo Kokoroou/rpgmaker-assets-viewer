@@ -361,7 +361,7 @@ function onScanChange(scan) {
   if (Bg.scan !== scan || S.files !== scan.files) return;
   if (!scan.keyPending) Thumbs.retry();   // no key came: those thumbnails now show their error
   updateBgChip(scan);
-  EL.countBadge.textContent = S.files.size ? `${fmtNum(S.files.size)} file${S.files.size === 1 ? "" : "s"} in this game` : '';
+  syncCount();
   refreshSidebar();
   // Show the first media folder, and move to img/pictures when it turns up
   // (unless the user already chose a folder).
