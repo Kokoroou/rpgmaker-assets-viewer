@@ -40,7 +40,7 @@ size/length filters, ZIP that follows the filter, per-file error reports, speed 
 (<https://makerlens.kokoroou.com/>); MakerLens Events reads the same game's event flow.
 
 Which features come next is decided from anonymous usage counts and feedback (what is counted:
-[privacy page](https://makerlens.kokoroou.com/assets/privacy.html#analytics)); the owner keeps the
+[privacy page](https://makerlens.kokoroou.com/privacy.html#analytics)); the owner keeps the
 analysis and decision notes outside this repository.
 
 ---

@@ -55,7 +55,7 @@ Algorithms and their sources are documented in the code comments (`js/decrypt-*.
 
 ## Privacy and legal
 
-- **Privacy:** your files and keys are processed only in your browser; nothing about them is sent anywhere. The public site does send two things: an anonymous count of page visits and of a few actions by name (GoatCounter: how a game was opened, which feature was used, never what), and feedback only when you choose to send it. What is sent, and what never is, is defined in [`privacy.html`](https://makerlens.kokoroou.com/assets/privacy.html), the single source of truth. A Content-Security-Policy makes the browser block every other host.
+- **Privacy:** your files and keys are processed only in your browser; nothing about them is sent anywhere. The public site does send two things: an anonymous count of page visits and of a few actions by name (GoatCounter: how a game was opened, which feature was used, never what), and feedback only when you choose to send it. What is sent, and what never is, is defined in the [privacy page](https://makerlens.kokoroou.com/privacy.html), the single source of truth. A Content-Security-Policy makes the browser block every other host.
 - **Keys:** only the key the game ships (`data/System.json`, or the one inside an archive) or one you enter is used; MakerLens never works a key out from your files.
 - **Legal:** intended for your own assets or work done with the rights holder's permission. See [`LEGAL.md`](LEGAL.md) for intended use, user responsibility and takedown policy.
 
@@ -63,7 +63,6 @@ Algorithms and their sources are documented in the code comments (`js/decrypt-*.
 
 | Document | What it covers |
 |----------|----------------|
-| [`privacy.html`](privacy.html) | what the site sends, and what never leaves your device |
 | [`LEGAL.md`](LEGAL.md) | intended use, user responsibility, DMCA / takedown |
 | [`faq.html`](faq.html) | usage questions |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | planned work, non-goals, reference projects |
@@ -78,7 +77,7 @@ Pull requests are welcome; for significant changes, open an issue first. Before 
 node scripts/check-site.mjs && node --test "tests/*.test.mjs"
 ```
 
-Please do **not** commit real game assets or encryption keys, even as test fixtures, without permission from the copyright holder. If you change what the site sends, update `privacy.html` in the same PR.
+Please do **not** commit real game assets or encryption keys, even as test fixtures, without permission from the copyright holder. If you change what the site sends, update the privacy page (`site/privacy.html` in [Kokoroou/makerlens](https://github.com/Kokoroou/makerlens)) at the same time.
 
 ## Acknowledgments
 
