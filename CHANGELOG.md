@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.2.0](https://github.com/Kokoroou/rpgmaker-assets-viewer/compare/v1.1.0...v1.2.0) (2026-12-15)
+
+
+### Features
+
+* add BreadcrumbList JSON-LD to the start page ([#90](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/90)) ([ed8b2bf](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/ed8b2bfe775be4153c752bc55f6cac47cb1be68a))
+* count WOLF RPG Editor, RPG Maker Unite, Unity and Ren'Py games by engine ([#91](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/91)) ([899debe](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/899debe4f64c91682f445e5c38de7a2ae924d06a))
+* split the header brand, always show the tool switch, "/" opens the search ([#87](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/87)) ([00d4eea](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/00d4eeae38312b6bd39369f0633ef5d6c5ce7557))
+* Support link in the FAQ header ([#95](https://github.com/Kokoroou/rpgmaker-assets-viewer/issues/95)) ([ac30a3f](https://github.com/Kokoroou/rpgmaker-assets-viewer/commit/ac30a3f07ed30c3dd6e37ef41c8be117e6945a99))
+
 ## [1.1.0](https://github.com/Kokoroou/rpgmaker-assets-viewer/compare/v1.0.0...v1.1.0) (2026-12-09)
 
 
