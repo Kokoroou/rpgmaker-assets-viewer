@@ -1,6 +1,6 @@
 # MakerLens Assets
 
-> Free, browser-based RPG Maker asset viewer and extractor. Runs 100% client-side — files are never uploaded.
+> Free, browser-based RPG Maker asset viewer. Runs 100% client-side — files are never uploaded.
 
 ## What it does
 
