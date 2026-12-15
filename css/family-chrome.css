@@ -64,9 +64,13 @@
   :root[data-lens] .foot h2 { margin-bottom: 4px; }
   :root[data-lens] .foot .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 16px; }
 }
+/* phones: Assets, Events, Support, plus Privacy or Legal on its own page; the others stay
+   reachable from the footer (as on the MakerLens home) */
+@media (max-width: 640px) {
+  :root[data-lens] .top nav a[href$="/legal.html"]:not([aria-current]), :root[data-lens] .top nav a[href$="/privacy.html"]:not([aria-current]) { display: none; }
+}
 @media (max-width: 374px) {
-  :root[data-lens] .top nav a[href$="/legal.html"]:not([aria-current]) { display: none; }
-  :root[data-lens] .top nav:has(a[href$="/legal.html"][aria-current]) a[href$="/privacy.html"] { display: none; }
+  :root[data-lens] .top nav:has(a[aria-current][href*="privacy"], a[aria-current][href*="legal"]) a[href*="support"] { display: none; }
 }
 @media (prefers-color-scheme: dark) {
   :root[data-lens]:not([data-theme="light"]) { --chrome-shadow: rgba(74, 222, 128, .32); }
