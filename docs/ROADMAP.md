@@ -23,7 +23,6 @@ Effort: **S** (≤ 1 day), **M** (a few days), **L** (more than a week).
 
 MakerLens Assets is free. What it offers is experience and trust:
 no install, no upload, the whole game at once, preview and filter before downloading.
-
 It is built for the uses in `LEGAL.md` (developers and artists with their own work, modders and translators
 with permission, format research).
 
@@ -34,8 +33,7 @@ size/length filters, ZIP that follows the filter, per-file error reports, speed 
 (<https://makerlens.kokoroou.com/>); MakerLens Events reads the same game's event flow.
 
 Which features come next is decided from anonymous usage counts and feedback (what is counted:
-[privacy page](https://makerlens.kokoroou.com/privacy.html#analytics)); the owner keeps the
-analysis and decision notes outside this repository.
+[privacy page](https://makerlens.kokoroou.com/privacy.html#analytics)).
 
 ---
 
@@ -45,7 +43,7 @@ Large impact, small effort, within the current scope.
 
 | # | Item | Why | Effort |
 |---|------|-----|--------|
-| 1 ❌ | ~~Derive the key from the files when `System.json` is missing~~ | **Removed on purpose.** MakerLens reads only with the key the game ships or the user enters. Without `System.json` the user picks it or enters the key; MakerLens only checks a given key against the files.| — |
+| 1 ❌ | ~~Derive the key from the files when `System.json` is missing~~ | **Removed on purpose.** MakerLens reads only with the key the game ships or the user enters. Without `System.json` the user picks it or enters the key; MakerLens only checks a given key (`keyOpens()`) | — |
 | 2 ✅ | **Open loose files** (drop a few `.rpgmvp` / `.png_` / `.rpgmvo`...) | The key comes from a `System.json` picked with them or is entered by the user; it is never derived from the files | S–M |
 | 3 ✅ | **Per-file error reporting, without aborting the whole open** (corrupt archive, truncated file, wrong header) | Errors used to break the whole flow. List what is readable, mark bad files and say why | S–M |
 | 4 ✅ | **More tests for bad input**: wrong RGSSAD header, offset/size beyond the file, file names with `..` or odd characters, long loops | More reliability, and blocks path traversal on ZIP export. Fixtures are still built inside the tests, never real assets | S |
@@ -87,7 +85,7 @@ Against the project's ground rules (see `LEGAL.md`), or not worth the benefit.
 | **Any server-side upload or sync** (including "share link", saving the library to the cloud, OCR/translation that calls an API with file content) | Breaks the "files never leave your device" promise and the client-only rule in `LEGAL.md` |
 | **Bundling or embedding real game assets** (sample images, demo audio, fixtures from real games) | Not ours to share; tests always use synthetic bytes |
 | **Storing decryption keys or game/folder names** in localStorage, cookies or analytics | Keys stay in memory only; analytics must not know what users open. Also avoids needing a consent banner |
-| **Detailed analytics** (file counts, engine type, game size, errors with file names) | The tool should not know what users open, even anonymously. For diagnosing errors, show them on the user's machine and let them copy them themselves |
+| **Analytics with file data** (file or folder names, game titles, keys, contents) | The tool must not know what users open. Error details stay on the user's machine for them to copy |
 | **Loading or calling third-party hosts** (CDN, fonts, libraries) | The CSP allows only the GoatCounter endpoint (and the feedback inbox); stay dependency-free |
 | **Adding a build step, bundler, framework or package manager** | Loses the "open `index.html` and it runs" advantage and makes the code harder to verify |
 | **Editing or repackaging games** (re-encrypt, rebuild a project, patch a game, bypass copy protection) | Outside the read-only viewing role |
@@ -130,8 +128,8 @@ source"). The "Used for" column points back to the item numbers above.
 | Project | Used for |
 |---------|----------|
 | [uuksu/RPGMakerDecrypter](https://github.com/uuksu/RPGMakerDecrypter) (MIT; local copy in `references/`) | Main source of the RGSSAD and MV/MZ algorithms |
-| [RPG-Maker-Translation-Tools/rpgm-asset-decrypter-rs](https://github.com/RPG-Maker-Translation-Tools/rpgm-asset-decrypter-rs) and [rpgm-asset-decrypter-lib](https://github.com/RPG-Maker-Translation-Tools/rpgm-asset-decrypter-lib) | Items 1–2: opening with the game's own key |
-| [Petschko/RPG-Maker-MV-Decrypter](https://gitlab.com/Petschko/RPG-Maker-MV-Decrypter) | Items 1–2, 15: key and header handling (plus the [old GitHub copy, read-only](https://github.com/Petschko/RPG-Maker-MV-Decrypter)) |
+| [RPG-Maker-Translation-Tools/rpgm-asset-decrypter-rs](https://github.com/RPG-Maker-Translation-Tools/rpgm-asset-decrypter-rs) and [rpgm-asset-decrypter-lib](https://github.com/RPG-Maker-Translation-Tools/rpgm-asset-decrypter-lib) | Item 2: reading files with a given key |
+| [Petschko/RPG-Maker-MV-Decrypter](https://gitlab.com/Petschko/RPG-Maker-MV-Decrypter) | Items 2, 15: header handling (plus the [old GitHub copy, read-only](https://github.com/Petschko/RPG-Maker-MV-Decrypter)) |
 | [Bioruebe/rmvdec](https://github.com/Bioruebe/rmvdec) | Item 2: decrypting loose files |
 | [RPG-Maker-Translation-Tools/rpgmdec](https://github.com/RPG-Maker-Translation-Tools/rpgmdec) | Item 3: checking assets after decryption |
 | [TTitanUA/rpg-game-decrypter-python](https://github.com/TTitanUA/rpg-game-decrypter-python) | Reference for the MV/MZ decryption flow in a GUI |

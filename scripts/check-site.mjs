@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PAGES = ['index.html', 'faq.html', 'retired.html'];
 const ALLOWED_HOSTS = new Set(['makerlens.goatcounter.com']);
-// The feedback inbox (the feedback inbox), only on the page that has the form.
+// The feedback inbox, only on the page that has the form.
 const FEEDBACK_HOST = 'feedback.kokoroou.workers.dev';
 // Game links (js/remote.js): games published with rpgmaker-web-toolkit live on workers.dev.
 const GAME_HOSTS = '*.workers.dev';
