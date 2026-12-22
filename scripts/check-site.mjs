@@ -10,7 +10,8 @@
 //   5. JSON-LD blocks are valid JSON, and the FAQ's FAQPage entries match the
 //      visible questions and answers;
 //   6. no stylesheet uses @import (each import is one more round trip before the
-//      first paint: pages link every css/ file themselves).
+//      first paint: pages link every css/ file themselves);
+//   7. each page has exactly one <h1>.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -45,6 +46,10 @@ const text = html => decode(html.replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').t
 
 for (const page of PAGES) {
   const html = readFileSync(join(root, page), 'utf8');
+
+  // One <h1> in the markup, even a CSS-hidden one: crawlers count them all.
+  const h1 = (html.replace(/<!--[\s\S]*?-->/g, '').match(/<h1[\s>]/gi) || []).length;
+  if (h1 !== 1) fail(page, `has ${h1} <h1> tags, needs exactly one`);
 
   // 2. CSP vs inline scripts
   const csp = html.match(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]*)"/i);
